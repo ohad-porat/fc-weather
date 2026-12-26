@@ -4,12 +4,10 @@ name: Android APK
 # bundled inside, so it needs no dev server. It is signed with the debug key
 # from Expo's template, which is the same in every build, so a new APK installs
 # over the old one. Google Play would need a private key instead.
+# Runs only by hand, on the branch you pick, so an open PR can be tried before
+# it is merged.
 on:
   workflow_dispatch:
-  # GitHub offers the "Run workflow" button only once this file is on main.
-  # Remove this trigger after the rebuild is merged.
-  push:
-    branches: [rebuild-expo-58-open-meteo]
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
