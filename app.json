@@ -1,34 +1,20 @@
 {
   "expo": {
-    "name": "fc-weather",
+    "name": "FC Weather",
     "slug": "fc-weather",
-    "version": "1.0.0",
+    "scheme": "fcweather",
+    "version": "2.0.0",
+    "description": "Weather in metric and imperial units at the same time.",
+    "platforms": ["android"],
     "orientation": "portrait",
     "icon": "./assets/icon.png",
-    "splash": {
-      "image": "./assets/splash.png",
-      "resizeMode": "contain",
-      "backgroundColor": "#ffffff"
-    },
-    "updates": {
-      "fallbackToCacheTimeout": 0
-    },
-    "assetBundlePatterns": [
-      "**/*"
-    ],
-    "ios": {
-      "supportsTablet": true
-    },
     "android": {
+      "package": "com.ohadporat.fcweather",
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#FFFFFF"
       }
     },
-    "web": {
-      "favicon": "./assets/favicon.png"
-    },
-    "description": "FC-Weather is a weather app that displays the weather in both metric and imperial units at the same time.",
-    "githubUrl": "https://github.com/ohad-porat/fc-weather"
+    "plugins": ["expo-router", "expo-location"]
   }
 }
