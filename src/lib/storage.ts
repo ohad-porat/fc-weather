@@ -1,30 +1,16 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-import type { Forecast } from './weather';
-
-export type Snapshot = { forecast: Forecast; place: string | null; fetchedAt: number };
-export type UnitOrder = 'imperial' | 'metric';
-
-// Change the version when Forecast changes shape, so old saved data is ignored.
-const SNAPSHOT_KEY = 'snapshot:v1';
-const UNIT_ORDER_KEY = 'unit-order';
-
-export const loadSnapshot = async (): Promise<Snapshot | null> => {
+/** Reads a saved value. Missing or unreadable data gives the fallback. */
+export const load = async <T>(key: string, fallback: T): Promise<T> => {
   try {
-    const saved = await AsyncStorage.getItem(SNAPSHOT_KEY);
-    return saved ? JSON.parse(saved) : null;
+    const saved = await AsyncStorage.getItem(key);
+    return saved === null ? fallback : JSON.parse(saved);
   } catch {
-    return null;
+    return fallback;
   }
 };
 
-export const saveSnapshot = (snapshot: Snapshot) =>
-  AsyncStorage.setItem(SNAPSHOT_KEY, JSON.stringify(snapshot)).catch(() => {});
-
-export const loadUnitOrder = async (): Promise<UnitOrder> => {
-  const saved = await AsyncStorage.getItem(UNIT_ORDER_KEY).catch(() => null);
-  return saved === 'metric' ? 'metric' : 'imperial';
-};
-
-export const saveUnitOrder = (order: UnitOrder) =>
-  AsyncStorage.setItem(UNIT_ORDER_KEY, order).catch(() => {});
+export const save = (key: string, value: unknown) =>
+  AsyncStorage.setItem(key, JSON.stringify(value)).catch((error) =>
+    console.warn(`Could not save ${key}`, error),
+  );

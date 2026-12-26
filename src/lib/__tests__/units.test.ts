@@ -1,4 +1,4 @@
-import { compass, distance, pressure, rain, snow, speed, temperature } from '../units';
+import { compass, distance, rain, snow, speed, temperature } from '../units';
 
 test('converts from the exact temperature, not the rounded one', () => {
   expect(temperature(20.9)).toEqual({ imperial: '70°F', metric: '21°C' });
@@ -16,7 +16,6 @@ test('converts the other measurements', () => {
   expect(rain(25.4)).toEqual({ imperial: '1.00 in', metric: '25.4 mm' });
   expect(snow(10)).toEqual({ imperial: '3.9 in', metric: '10.0 cm' });
   expect(distance(16093.44)).toEqual({ imperial: '10 mi', metric: '16 km' });
-  expect(pressure(1013.25)).toEqual({ imperial: '29.92 inHg', metric: '1013 hPa' });
 });
 
 test('names wind directions, wrapping back to north', () => {

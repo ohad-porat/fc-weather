@@ -34,10 +34,5 @@ export const distance = (meters: number): Dual => ({
   metric: `${fixed(meters / 1000)} km`,
 });
 
-export const pressure = (hPa: number): Dual => ({
-  imperial: `${fixed(hPa / 33.8639, 2)} inHg`,
-  metric: `${fixed(hPa)} hPa`,
-});
-
 const COMPASS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
 export const compass = (degrees: number) => COMPASS[Math.round(degrees / 45) % 8];

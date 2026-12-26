@@ -1,6 +1,6 @@
-import { type ApiResponse, fetchForecast, forecastUrl, parseForecast } from '../weather';
+import { type ApiResponse, fetchForecast, forecastUrl, groupByDay, parseForecast } from '../weather';
 
-const times = Array.from({ length: 192 }, (_, i) =>
+const times = Array.from({ length: 240 }, (_, i) =>
   new Date(Date.UTC(2026, 11, 26, i)).toISOString().slice(0, 16),
 );
 const dates = times.filter((_, i) => i % 24 === 0).map((time) => time.slice(0, 10));
@@ -11,7 +11,7 @@ const response: ApiResponse = {
   current: {
     time: '2026-12-26T15:45', temperature_2m: 1.2, apparent_temperature: -3, relative_humidity_2m: 60,
     is_day: 1, weather_code: 3, wind_speed_10m: 12, wind_gusts_10m: 30, wind_direction_10m: 270,
-    pressure_msl: 1015, visibility: 20000,
+    visibility: 20000,
   },
   hourly: {
     time: times, temperature_2m: hourly((i) => i), weather_code: hourly(() => 0), is_day: hourly(() => 1),
@@ -24,12 +24,19 @@ const response: ApiResponse = {
   },
 };
 
-test('starts the hourly forecast at the current hour and shows two days', () => {
+test('starts the hourly forecast at the current hour and covers seven days', () => {
   const { hours, days } = parseForecast(response);
   expect(hours[0]).toMatchObject({ time: '2026-12-26T15:00', temperature: 15, chance: 15 });
-  expect(hours).toHaveLength(48);
-  expect(days).toHaveLength(8);
+  expect(hours.at(-1)?.time).toBe('2027-01-01T23:00');
+  expect(days).toHaveLength(10);
   expect(days[0]).toMatchObject({ high: 5, low: -2, sunset: '2026-12-26T16:18' });
+});
+
+test('groups the rest of today, then full days', () => {
+  const groups = groupByDay(parseForecast(response).hours);
+  expect(groups.map(({ data }) => data.length)).toEqual([9, 24, 24, 24, 24, 24, 24]);
+  expect(groups[1].date).toBe('2026-12-27');
+  expect(groups[1].data[0].time).toBe('2026-12-27T00:00');
 });
 
 test('sends a rounded position', () => {

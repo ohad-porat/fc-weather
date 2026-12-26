@@ -1,27 +1,35 @@
-import { StyleSheet, Text, type TextStyle, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
+import { useOrdered } from '../context/preferences';
 import type { Dual } from '../lib/units';
 import { colors } from '../theme';
-import { useOrdered } from '../unit-order';
 
-type Props = { value: Dual; size?: number; gap?: number; stacked?: boolean; style?: TextStyle };
+type Props = { value: Dual; size?: number; stacked?: boolean };
 
 /** Shows a value in both systems with equal weight, in the user's chosen order. */
-export function DualText({ value, size = 16, gap = 10, stacked = false, style }: Props) {
-  const text = [styles.text, { fontSize: size }, style];
+export function DualText({ value, size = 16, stacked = false }: Props) {
+  const [first, second] = useOrdered()(value);
+  const text = [styles.text, { fontSize: size }];
+
+  if (stacked) {
+    return (
+      <View style={styles.stacked}>
+        <Text style={text}>{first}</Text>
+        <Text style={text}>{second}</Text>
+      </View>
+    );
+  }
   return (
-    <View style={[styles.row, stacked ? styles.stacked : { columnGap: gap }]}>
-      {useOrdered()(value).map((part) => (
-        <Text key={part} style={text}>
-          {part}
-        </Text>
-      ))}
-    </View>
+    <Text style={text}>
+      {first}
+      <Text style={styles.slash}> / </Text>
+      {second}
+    </Text>
   );
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', flexWrap: 'wrap' },
-  stacked: { flexDirection: 'column', alignItems: 'center' },
+  stacked: { alignItems: 'center' },
   text: { color: colors.navy, fontWeight: '600' },
+  slash: { color: colors.slash, fontWeight: '400' },
 });

@@ -1,6 +1,6 @@
 const CURRENT = [
   'temperature_2m', 'apparent_temperature', 'relative_humidity_2m', 'is_day', 'weather_code',
-  'wind_speed_10m', 'wind_gusts_10m', 'wind_direction_10m', 'pressure_msl', 'visibility',
+  'wind_speed_10m', 'wind_gusts_10m', 'wind_direction_10m', 'visibility',
 ] as const;
 const HOURLY = [
   'temperature_2m', 'weather_code', 'is_day', 'precipitation_probability', 'precipitation',
@@ -28,7 +28,7 @@ export type Hour = {
   code: number;
   isDay: boolean;
   chance: Maybe;
-  rain: Maybe;
+  precipitation: Maybe;
 };
 
 export type Day = {
@@ -55,7 +55,6 @@ export type Forecast = {
     wind: Maybe;
     gusts: Maybe;
     windDirection: Maybe;
-    pressure: Maybe;
     visibility: Maybe;
   };
   hours: Hour[];
@@ -64,19 +63,21 @@ export type Forecast = {
 
 export type Coordinates = { latitude: number; longitude: number };
 
+// Forecasts exist for 16 days, but hour-by-hour detail loses meaning much sooner.
+const DAYS = 10;
+const HOURLY_DAYS = 7;
+
 export const forecastUrl = ({ latitude, longitude }: Coordinates) =>
   'https://api.open-meteo.com/v1/forecast' +
   // Two decimals is about 1 km: plenty for weather, without sharing an exact position.
   `?latitude=${latitude.toFixed(2)}&longitude=${longitude.toFixed(2)}` +
   `&current=${CURRENT.join(',')}&hourly=${HOURLY.join(',')}&daily=${DAILY.join(',')}` +
-  '&timezone=auto&forecast_days=8';
-
-const HOURS_SHOWN = 48;
+  `&timezone=auto&forecast_days=${DAYS}`;
 
 export const parseForecast = ({ current, hourly, daily }: ApiResponse): Forecast => {
   // Same-format ISO strings sort chronologically, so text comparison is enough.
   const thisHour = `${current.time.slice(0, 13)}:00`;
-  const start = Math.max(0, hourly.time.findIndex((time) => time >= thisHour));
+  const lastHourlyDate = daily.time.slice(0, HOURLY_DAYS).at(-1) ?? '';
 
   return {
     current: {
@@ -89,7 +90,6 @@ export const parseForecast = ({ current, hourly, daily }: ApiResponse): Forecast
       wind: current.wind_speed_10m,
       gusts: current.wind_gusts_10m,
       windDirection: current.wind_direction_10m,
-      pressure: current.pressure_msl,
       visibility: current.visibility,
     },
     hours: hourly.time
@@ -99,9 +99,9 @@ export const parseForecast = ({ current, hourly, daily }: ApiResponse): Forecast
         code: hourly.weather_code[i],
         isDay: hourly.is_day[i] === 1,
         chance: hourly.precipitation_probability[i],
-        rain: hourly.precipitation[i],
+        precipitation: hourly.precipitation[i],
       }))
-      .slice(start, start + HOURS_SHOWN),
+      .filter(({ time }) => time >= thisHour && time.slice(0, 10) <= lastHourlyDate),
     days: daily.time.map((date, i) => ({
       date,
       code: daily.weather_code[i],
@@ -129,4 +129,16 @@ export const fetchForecast = async (coordinates: Coordinates): Promise<Forecast>
   } finally {
     clearTimeout(timer);
   }
+};
+
+/** Splits hours into days, for a header above each one. */
+export const groupByDay = (hours: Hour[]) => {
+  const groups: { date: string; data: Hour[] }[] = [];
+  for (const hour of hours) {
+    const date = hour.time.slice(0, 10);
+    const last = groups.at(-1);
+    if (last?.date === date) last.data.push(hour);
+    else groups.push({ date, data: [hour] });
+  }
+  return groups;
 };
