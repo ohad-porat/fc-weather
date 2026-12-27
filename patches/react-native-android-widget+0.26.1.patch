@@ -39,32 +39,25 @@ index f1e16e7..aeb2ac1 100644
              RNWidgetJsCommunication.startBackgroundTask(context, resizeData);
              // Before correction, the image and hit areas may disagree. Consume this tap
 diff --git a/node_modules/react-native-android-widget/android/src/main/java/com/reactnativeandroidwidget/RNWidgetSizing.java b/node_modules/react-native-android-widget/android/src/main/java/com/reactnativeandroidwidget/RNWidgetSizing.java
-index 425e0e0..e44f937 100644
+index 425e0e0..7de1913 100644
 --- a/node_modules/react-native-android-widget/android/src/main/java/com/reactnativeandroidwidget/RNWidgetSizing.java
 +++ b/node_modules/react-native-android-widget/android/src/main/java/com/reactnativeandroidwidget/RNWidgetSizing.java
-@@ -29,6 +29,11 @@ public final class RNWidgetSizing {
-             int height = prefs.getInt(id + ":height", 0);
-             if (width > 0 && height > 0) return new Point(width, height);
-         }
-+        // Widgets that report the same size are the same size, so one measurement does for all.
-+        int sharedWidth = prefs.getInt(profile + ":width", 0);
-+        int sharedHeight = prefs.getInt(profile + ":height", 0);
-+        if (sharedWidth > 0 && sharedHeight > 0) return new Point(sharedWidth, sharedHeight);
-+
-         AppWidgetManager manager = AppWidgetManager.getInstance(context);
-         Point size = selectSize(manager.getAppWidgetOptions(id),
+@@ -34,7 +34,14 @@ public final class RNWidgetSizing {
              context.getResources().getConfiguration().orientation, Build.VERSION.SDK_INT >= 31);
-@@ -114,7 +119,9 @@ public final class RNWidgetSizing {
-             Math.max(1, Math.round(pixels.y / density)));
-         Point previous = getSize(context, id);
-         preferences(context).edit().putString(id + ":profile", profile(context, id))
--            .putInt(id + ":width", size.x).putInt(id + ":height", size.y).apply();
-+            .putInt(id + ":width", size.x).putInt(id + ":height", size.y)
-+            .putInt(profile(context, id) + ":width", size.x)
-+            .putInt(profile(context, id) + ":height", size.y).apply();
-         return !size.equals(previous);
-     }
- 
+         if (size.x <= 0 || size.y <= 0) {
+             AppWidgetProviderInfo info = manager.getAppWidgetInfo(id);
+-            if (info != null) {
++            if (info != null && Build.VERSION.SDK_INT >= 31
++                && info.targetCellWidth > 0 && info.targetCellHeight > 0) {
++                // Some home screens report no size at all. The minimum is much smaller than the
++                // widget, so go by a usual grid of four columns, until a tap tells the real size.
++                float cell = (context.getResources().getConfiguration().smallestScreenWidthDp - 17) / 4f;
++                if (size.x <= 0) size.x = Math.round(info.targetCellWidth * cell) - 12;
++                if (size.y <= 0) size.y = Math.round(info.targetCellHeight * cell * 1.18f) - 12;
++            } else if (info != null) {
+                 // Provider dimensions are pixels; launcher options and our layout API use dp.
+                 float density = context.getResources().getDisplayMetrics().density;
+                 if (size.x <= 0) size.x = Math.max(1, Math.round(info.minWidth / density));
 diff --git a/node_modules/react-native-android-widget/android/src/main/res/layout-night/rn_widget.xml b/node_modules/react-native-android-widget/android/src/main/res/layout-night/rn_widget.xml
 index a73bb84..aa94af3 100644
 --- a/node_modules/react-native-android-widget/android/src/main/res/layout-night/rn_widget.xml
