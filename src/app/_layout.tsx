@@ -11,7 +11,7 @@ import { WeatherProvider } from '../context/weather';
 import { useTheme } from '../theme';
 
 // Opening a screen directly still puts the tabs behind it.
-export const unstable_settings = { initialRouteName: '(tabs)' };
+export const unstable_settings = { anchor: '(tabs)' };
 
 // The splash screen stays until the saved design is known, so no other one flashes by.
 SplashScreen.preventAutoHideAsync();

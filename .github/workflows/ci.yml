@@ -1,0 +1,47 @@
+name: CI
+
+# Quick checks on every PR and on main. The installable APK is a separate,
+# much slower workflow that only runs by hand.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Check
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      # Later steps still run when one fails, so one push shows every problem.
+      # Offline compares with the list inside the installed Expo. The online list
+      # changes over time, which would fail PRs that did nothing wrong.
+      - name: Library versions match Expo
+        run: npx expo install --check
+        env:
+          EXPO_OFFLINE: 1
+      - name: Typecheck
+        if: ${{ !cancelled() }}
+        run: npm run typecheck
+      - name: Test
+        if: ${{ !cancelled() }}
+        # A screen that reloads forever hangs the tests rather than failing them.
+        timeout-minutes: 5
+        run: npm test
+      - name: Bundle the Android app
+        if: ${{ !cancelled() }}
+        run: npx expo export --platform android
