@@ -1,13 +1,13 @@
-import { FlatList, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { FlatList } from 'react-native';
 
-import { DualText } from '../../components/dual-text';
+import { Band } from '../../components/band';
 import { ForecastRow } from '../../components/forecast-row';
 import { ProblemCard } from '../../components/problem-card';
+import { PullToRefresh } from '../../components/pull-to-refresh';
 import { useWeather } from '../../context/weather';
 import { monthDay, weekday } from '../../lib/time';
 import { type Dual, rain, snow, temperature } from '../../lib/units';
 import type { Day } from '../../lib/weather';
-import { colors } from '../../theme';
 
 const amount = (day: Day): Dual | null => {
   if (day.snow) return snow(day.snow);
@@ -15,16 +15,17 @@ const amount = (day: Day): Dual | null => {
 };
 
 export default function Daily() {
-  const { forecast, refreshing, refresh } = useWeather();
+  const { forecast } = useWeather();
   return (
     <FlatList
       data={forecast?.days}
       keyExtractor={(day) => day.date}
-      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}
+      refreshControl={<PullToRefresh />}
       ListHeaderComponent={
-        <View style={styles.problem}>
-          <ProblemCard />
-        </View>
+        <>
+          <ProblemCard inset />
+          {forecast && <Band title={`Next ${forecast.days.length} days`} note="High above low" />}
+        </>
       }
       renderItem={({ item: day, index }) => (
         <ForecastRow
@@ -32,24 +33,11 @@ export default function Daily() {
           subtitle={monthDay(day.date)}
           code={day.code}
           chance={day.chance}
+          main={temperature(day.high)}
+          low={temperature(day.low)}
           amount={amount(day)}
-        >
-          <View style={styles.temperature}>
-            <Text style={styles.muted}>High</Text>
-            <DualText value={temperature(day.high)} stacked />
-          </View>
-          <View style={styles.temperature}>
-            <Text style={styles.muted}>Low</Text>
-            <DualText value={temperature(day.low)} stacked />
-          </View>
-        </ForecastRow>
+        />
       )}
     />
   );
 }
-
-const styles = StyleSheet.create({
-  problem: { paddingHorizontal: 20 },
-  temperature: { alignItems: 'center' },
-  muted: { color: colors.muted, fontSize: 13 },
-});

@@ -3,18 +3,48 @@
     "name": "FC Weather",
     "slug": "fc-weather",
     "scheme": "fcweather",
-    "version": "2.0.0",
+    "version": "2.1.0",
     "description": "Weather in metric and imperial units at the same time.",
-    "platforms": ["android"],
+    "platforms": [
+      "android"
+    ],
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "android": {
       "package": "com.ohadporat.fcweather",
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#FFFFFF"
+        "monochromeImage": "./assets/monochrome-icon.png",
+        "backgroundColor": "#002651"
       }
     },
-    "plugins": ["expo-router", "expo-location"]
+    "plugins": [
+      "expo-router",
+      "expo-location",
+      "expo-system-ui",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash.png",
+          "imageWidth": 150,
+          "backgroundColor": "#002651"
+        }
+      ],
+      [
+        "expo-font",
+        {
+          "fonts": [
+            "./node_modules/@expo-google-fonts/saira/400Regular/Saira_400Regular.ttf",
+            "./node_modules/@expo-google-fonts/saira/600SemiBold/Saira_600SemiBold.ttf",
+            "./node_modules/@expo-google-fonts/saira/700Bold/Saira_700Bold.ttf",
+            "./node_modules/@expo-google-fonts/saira-condensed/700Bold/SairaCondensed_700Bold.ttf",
+            "./node_modules/@expo-google-fonts/figtree/400Regular/Figtree_400Regular.ttf",
+            "./node_modules/@expo-google-fonts/figtree/600SemiBold/Figtree_600SemiBold.ttf",
+            "./node_modules/@expo-google-fonts/figtree/700Bold/Figtree_700Bold.ttf"
+          ]
+        }
+      ]
+    ],
+    "userInterfaceStyle": "automatic"
   }
 }
