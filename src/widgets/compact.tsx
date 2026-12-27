@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { OverlapWidget } from 'react-native-android-widget';
 
 import type { Theme } from '../theme';
 import {
@@ -25,29 +26,62 @@ import {
 
 // The widgets that are one row tall.
 
-/**
- * The place, with when it was updated under it. On a 1×1 a smaller spot would be hard to
- * hit, so all of this refreshes.
- */
-function PlaceAndTime({
+/** The bottom line of a 1×1, with when it was updated. */
+const FOOTER = 19;
+
+/** A 1×1 with the place on top. The line at the bottom refreshes. */
+function Small({
+  theme,
+  content,
+  k,
+  children,
+}: Pick<WidgetProps, 'theme' | 'content'> & { k: number; children: ReactNode }) {
+  return (
+    <Card background={theme.second} radius={20 * k} label={spoken(content)}>
+      <OverlapWidget style={FILL}>
+        <Column {...FILL}>{children}</Column>
+        <Column {...FILL} justifyContent="flex-end">
+          {/* Taller than the line itself, which would be hard to hit. */}
+          <Refreshes
+            updated={content.updated}
+            width="match_parent"
+            height={30 * k}
+            alignItems="center"
+            justifyContent="flex-end"
+          >
+            <Column height={FOOTER * k} {...CENTER} paddingBottom={3 * k}>
+              <Updated
+                updated={content.updated}
+                size={9.5 * k}
+                color={theme.onSecond}
+                theme={theme}
+              />
+            </Column>
+          </Refreshes>
+        </Column>
+      </OverlapWidget>
+    </Card>
+  );
+}
+
+function Place({
   theme,
   content,
   color,
   k,
-}: Omit<WidgetProps, 'width' | 'height'> & { color: string; k: number }) {
+}: Pick<WidgetProps, 'theme' | 'content'> & { color: string; k: number }) {
   return (
-    <Refreshes
-      updated={content.updated}
+    <Column
       width="match_parent"
-      height={38 * k}
+      height={25 * k}
       paddingHorizontal={6 * k}
+      paddingTop={2 * k}
       {...CENTER}
     >
       <Text fit align="center" size={12.5 * k} color={color} font={small(theme)}>
         {content.place}
       </Text>
-      <Updated updated={content.updated} size={9.5 * k} color={color} theme={theme} />
-    </Refreshes>
+    </Column>
   );
 }
 
@@ -56,7 +90,8 @@ export function SideBySide(props: WidgetProps) {
   const { theme, content } = props;
   const k = scaleFor(props, 76, 96);
   const matchday = theme.design === 'matchday';
-  const size = (isLong(content.temperature) ? 23.5 : 32) * (matchday ? 1 : 0.76) * k;
+  const long = isLong(content.temperature);
+  const size = (matchday ? (long ? 23.5 : 29) : long ? 18 : 24) * k;
 
   const side = (value: string, color: string, background: string) => {
     const [number, unit] = value.split('°');
@@ -65,22 +100,23 @@ export function SideBySide(props: WidgetProps) {
         <Text size={size} color={color} font={theme.fonts.number}>
           {number}
         </Text>
-        <Text size={13 * k} color={color} font={small(theme)}>{`°${unit}`}</Text>
+        <Text size={12 * k} color={color} font={small(theme)}>{`°${unit}`}</Text>
       </Column>
     );
   };
 
   return (
-    <Card background={theme.second} radius={20 * k} label={spoken(content)}>
-      <Header theme={theme} plain={strip(theme)} stripes={6} width="match_parent" height={38 * k}>
-        <PlaceAndTime theme={theme} content={content} color={theme.onHeader} k={k} />
+    <Small theme={theme} content={content} k={k}>
+      <Header theme={theme} plain={strip(theme)} stripes={6} width="match_parent" height={25 * k}>
+        <Place theme={theme} content={content} color={theme.onHeader} k={k} />
       </Header>
       <Row {...SHARE_HEIGHT} width="match_parent" alignItems="center">
         {side(content.temperature[0], theme.onFirst, theme.first)}
-        {matchday && <Divider width={1.5 * k} height={38 * k} />}
+        {matchday && <Divider width={1.5 * k} height={36 * k} />}
         {side(content.temperature[1], theme.onSecond, theme.second)}
       </Row>
-    </Card>
+      <Row width="match_parent" height={FOOTER * k} background={theme.second} />
+    </Small>
   );
 }
 
@@ -88,49 +124,41 @@ export function SideBySide(props: WidgetProps) {
 export function Stacked(props: WidgetProps) {
   const { theme, content } = props;
   const k = scaleFor(props, 76, 96);
-  const matchday = theme.design === 'matchday';
   const degrees = (index: 0 | 1, color: string) => (
-    <Degrees
-      value={content.temperature[index]}
-      size={(matchday ? 25 : 24) * k}
-      color={color}
-      theme={theme}
-    />
+    <Column {...SHARE_HEIGHT} width="match_parent" {...CENTER}>
+      <Degrees value={content.temperature[index]} size={23 * k} color={color} theme={theme} />
+    </Column>
   );
 
   return (
-    <Card background={theme.second} radius={20 * k} label={spoken(content)}>
-      {matchday ? (
+    <Small theme={theme} content={content} k={k}>
+      {theme.design === 'matchday' ? (
         <Column {...FILL} alignItems="center">
           <Header
             theme={theme}
             plain={theme.header}
             stripes={6}
             width="match_parent"
-            height={38 * k}
+            height={25 * k}
           >
-            <PlaceAndTime theme={theme} content={content} color={theme.onHeader} k={k} />
+            <Place theme={theme} content={content} color={theme.onHeader} k={k} />
           </Header>
-          <Column {...SHARE_HEIGHT} {...CENTER}>
-            {degrees(0, theme.onFirst)}
-          </Column>
+          {degrees(0, theme.onFirst)}
           <Divider width={48 * k} height={1.2 * k} />
-          <Column {...SHARE_HEIGHT} {...CENTER}>
-            {degrees(1, theme.onSecond)}
-          </Column>
+          {degrees(1, theme.onSecond)}
+          <Row height={FOOTER * k} />
         </Column>
       ) : (
         <Column {...FILL}>
-          <Column width="match_parent" height={65 * k} background={theme.first} alignItems="center">
-            <PlaceAndTime theme={theme} content={content} color={theme.onFirst} k={k} />
+          <Column width="match_parent" height={51 * k} background={theme.first}>
+            <Place theme={theme} content={content} color={theme.onFirst} k={k} />
             {degrees(0, theme.onFirst)}
           </Column>
-          <Column {...SHARE_HEIGHT} width="match_parent" {...CENTER}>
-            {degrees(1, theme.onSecond)}
-          </Column>
+          {degrees(1, theme.onSecond)}
+          <Row height={FOOTER * k} />
         </Column>
       )}
-    </Card>
+    </Small>
   );
 }
 

@@ -3,7 +3,7 @@
     "name": "FC Weather",
     "slug": "fc-weather",
     "scheme": "fcweather",
-    "version": "2.3.1",
+    "version": "2.3.2",
     "description": "Weather in metric and imperial units at the same time.",
     "platforms": [
       "android"

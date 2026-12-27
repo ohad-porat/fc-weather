@@ -22,3 +22,90 @@ index df7e6a6..845e473 100644
          Intent intent = new Intent(appContext.getPackageName() + ".WIDGET_CLICK");
          intent.setComponent(new ComponentName(appContext, RNWidgetUtil.getWidgetProviderClassName(appContext, widgetName)));
          // PendingIntent matching ignores extras, so use stable data to distinguish each clickable
+diff --git a/node_modules/react-native-android-widget/android/src/main/java/com/reactnativeandroidwidget/RNWidgetProvider.java b/node_modules/react-native-android-widget/android/src/main/java/com/reactnativeandroidwidget/RNWidgetProvider.java
+index f1e16e7..aeb2ac1 100644
+--- a/node_modules/react-native-android-widget/android/src/main/java/com/reactnativeandroidwidget/RNWidgetProvider.java
++++ b/node_modules/react-native-android-widget/android/src/main/java/com/reactnativeandroidwidget/RNWidgetProvider.java
+@@ -49,6 +49,11 @@ public class RNWidgetProvider extends AppWidgetProvider {
+ 
+         if (RNWidgetSizing.correct(context, widgetId, incomingIntent)) {
+             RNWidgetSizing.updateStoredSize(context, widgetId);
++            if (incomingIntent.getStringExtra("clickAction") != null) {
++                // This also draws the widget at its new size, without losing the tap.
++                handleWidgetClick(context, incomingIntent, widgetId);
++                return;
++            }
+             Data resizeData = RNWidgetJsCommunication.buildData(context, getClass().getSimpleName(), widgetId, "WIDGET_RESIZED");
+             RNWidgetJsCommunication.startBackgroundTask(context, resizeData);
+             // Before correction, the image and hit areas may disagree. Consume this tap
+diff --git a/node_modules/react-native-android-widget/android/src/main/java/com/reactnativeandroidwidget/RNWidgetSizing.java b/node_modules/react-native-android-widget/android/src/main/java/com/reactnativeandroidwidget/RNWidgetSizing.java
+index 425e0e0..e44f937 100644
+--- a/node_modules/react-native-android-widget/android/src/main/java/com/reactnativeandroidwidget/RNWidgetSizing.java
++++ b/node_modules/react-native-android-widget/android/src/main/java/com/reactnativeandroidwidget/RNWidgetSizing.java
+@@ -29,6 +29,11 @@ public final class RNWidgetSizing {
+             int height = prefs.getInt(id + ":height", 0);
+             if (width > 0 && height > 0) return new Point(width, height);
+         }
++        // Widgets that report the same size are the same size, so one measurement does for all.
++        int sharedWidth = prefs.getInt(profile + ":width", 0);
++        int sharedHeight = prefs.getInt(profile + ":height", 0);
++        if (sharedWidth > 0 && sharedHeight > 0) return new Point(sharedWidth, sharedHeight);
++
+         AppWidgetManager manager = AppWidgetManager.getInstance(context);
+         Point size = selectSize(manager.getAppWidgetOptions(id),
+             context.getResources().getConfiguration().orientation, Build.VERSION.SDK_INT >= 31);
+@@ -114,7 +119,9 @@ public final class RNWidgetSizing {
+             Math.max(1, Math.round(pixels.y / density)));
+         Point previous = getSize(context, id);
+         preferences(context).edit().putString(id + ":profile", profile(context, id))
+-            .putInt(id + ":width", size.x).putInt(id + ":height", size.y).apply();
++            .putInt(id + ":width", size.x).putInt(id + ":height", size.y)
++            .putInt(profile(context, id) + ":width", size.x)
++            .putInt(profile(context, id) + ":height", size.y).apply();
+         return !size.equals(previous);
+     }
+ 
+diff --git a/node_modules/react-native-android-widget/android/src/main/res/layout-night/rn_widget.xml b/node_modules/react-native-android-widget/android/src/main/res/layout-night/rn_widget.xml
+index a73bb84..aa94af3 100644
+--- a/node_modules/react-native-android-widget/android/src/main/res/layout-night/rn_widget.xml
++++ b/node_modules/react-native-android-widget/android/src/main/res/layout-night/rn_widget.xml
+@@ -8,7 +8,7 @@
+         android:layout_width="match_parent"
+         android:layout_height="match_parent"
+         android:background="@android:color/transparent"
+-        android:scaleType="fitCenter"
++        android:scaleType="fitXY"
+         android:visibility="gone" />
+ 
+     <ImageView
+@@ -16,7 +16,7 @@
+         android:layout_width="match_parent"
+         android:layout_height="match_parent"
+         android:background="@android:color/transparent"
+-        android:scaleType="fitCenter"
++        android:scaleType="fitXY"
+         android:visibility="visible" />
+ 
+     <FrameLayout
+diff --git a/node_modules/react-native-android-widget/android/src/main/res/layout/rn_widget.xml b/node_modules/react-native-android-widget/android/src/main/res/layout/rn_widget.xml
+index 77614f6..a0bab8c 100644
+--- a/node_modules/react-native-android-widget/android/src/main/res/layout/rn_widget.xml
++++ b/node_modules/react-native-android-widget/android/src/main/res/layout/rn_widget.xml
+@@ -8,7 +8,7 @@
+         android:layout_width="match_parent"
+         android:layout_height="match_parent"
+         android:background="@android:color/transparent"
+-        android:scaleType="fitCenter"
++        android:scaleType="fitXY"
+         android:visibility="visible" />
+ 
+     <ImageView
+@@ -16,7 +16,7 @@
+         android:layout_width="match_parent"
+         android:layout_height="match_parent"
+         android:background="@android:color/transparent"
+-        android:scaleType="fitCenter"
++        android:scaleType="fitXY"
+         android:visibility="gone" />
+ 
+     <FrameLayout

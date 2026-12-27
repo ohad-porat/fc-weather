@@ -173,7 +173,7 @@ test('offline it keeps the last weather, and says how old it is', async () => {
 
   await age(24 * 60 * MINUTE);
   await update('SideBySide');
-  expect(texts().slice(0, 2)).toEqual(['Boston', expect.stringMatching(/^\w{3} \d+$/)]);
+  expect(texts()).toEqual(expect.arrayContaining(['Boston', expect.stringMatching(/^\w{3} \d+$/)]));
 });
 
 describe.each(Object.keys(SIZES) as Name[])('%s', (name) => {
