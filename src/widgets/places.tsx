@@ -9,11 +9,13 @@ import {
   FILL,
   Header,
   Icon,
+  Refreshes,
   Row,
   SHARE_HEIGHT,
   SHARE_WIDTH,
   small,
   Text,
+  Updated,
 } from './parts';
 
 type Size = { width: number; height: number };
@@ -37,10 +39,11 @@ export const placesThatFit = (size: Size) =>
 /** 4×2: the favorite cities as a league table. */
 export function PlacesTable({
   theme,
+  updated,
   units,
   rows,
   ...size
-}: Size & { theme: Theme; units: Pair; rows: PlaceRow[] }) {
+}: Size & { theme: Theme; updated: string; units: Pair; rows: PlaceRow[] }) {
   const k = scaleFor(size);
   const matchday = theme.design === 'matchday';
   const last = matchday ? theme.text : theme.onSecond;
@@ -127,6 +130,9 @@ export function PlacesTable({
               My places
             </Text>
           </Column>
+          <Refreshes updated={updated} height="match_parent" paddingHorizontal={10 * k} {...CENTER}>
+            <Updated updated={updated} size={11.5 * k} color={theme.onHeader} theme={theme} />
+          </Refreshes>
           {cell(units[0], theme.onHeader)}
           {cell(
             units[1],

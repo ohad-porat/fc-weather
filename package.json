@@ -6,7 +6,8 @@
     "start": "expo start",
     "android": "expo start --android",
     "test": "TZ=America/New_York jest && TZ=Asia/Jerusalem jest",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "postinstall": "patch-package"
   },
   "jest": {
     "preset": "jest-expo/android",
@@ -50,6 +51,7 @@
     "@types/react": "~19.3.0",
     "jest": "^30.5.2",
     "jest-expo": "~58.0.18",
+    "patch-package": "^8.0.1",
     "test-renderer": "^1.3.0",
     "typescript": "~6.0.3"
   },

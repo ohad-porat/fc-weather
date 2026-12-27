@@ -13,6 +13,7 @@ import {
   Header,
   Icon,
   isLong,
+  Refreshes,
   Row,
   scaleFor,
   SHARE_HEIGHT,
@@ -21,6 +22,7 @@ import {
   spoken,
   strip,
   Text,
+  Updated,
   type WidgetProps,
 } from './parts';
 import { svgString } from './svg-string';
@@ -49,23 +51,25 @@ type PartProps = { theme: Theme; content: Content; k: number };
 function SquareMatchday({ theme, content, k }: PartProps) {
   const { temperature, high, low, feelsLike, extra } = content;
   const size = (isLong(temperature) ? 34 : 44) * k;
-  const sceneHeight = 47 * k;
+  const sceneHeight = 40 * k;
   const line = (title: string, values: Pair) => (
     <StatLine theme={theme} title={title} values={values} size={11 * k} />
   );
   return (
     <Column {...FILL}>
       <Header theme={theme} plain={theme.header} stripes={10} width="match_parent" height={90 * k}>
-        <Column
-          {...FILL}
-          alignItems="center"
-          paddingTop={7 * k}
-          paddingHorizontal={12 * k}
-          gap={3 * k}
-        >
-          <Text fit align="center" size={14 * k} color={theme.onHeader} font={small(theme)}>
-            {content.asOf ?? content.place}
-          </Text>
+        <Column {...FILL} alignItems="center" paddingTop={5 * k} gap={1 * k}>
+          <Refreshes
+            updated={content.updated}
+            width="match_parent"
+            paddingHorizontal={12 * k}
+            alignItems="center"
+          >
+            <Text fit align="center" size={13.5 * k} color={theme.onHeader} font={small(theme)}>
+              {content.place}
+            </Text>
+            <Updated updated={content.updated} size={10 * k} color={theme.onHeader} theme={theme} />
+          </Refreshes>
           <SvgWidget
             svg={svgString(drawScene(theme, content.code, content.isDay))}
             style={{ width: (sceneHeight * SCENE.width) / SCENE.height, height: sceneHeight }}
@@ -107,7 +111,7 @@ function SquareMatchday({ theme, content, k }: PartProps) {
 }
 
 function SquareHalves({ theme, content, k }: PartProps) {
-  const { place, label, code, isDay, temperature, high, low, feelsLike, extra } = content;
+  const { place, label, code, isDay, temperature, high, low, feelsLike, extra, updated } = content;
   const half = (index: 0 | 1, title: string, color: string, background: string) => {
     const line = (left: string, right: string) => (
       <Row width="match_parent" justifyContent="space-between">
@@ -128,9 +132,20 @@ function SquareHalves({ theme, content, k }: PartProps) {
         paddingHorizontal={15 * k}
         gap={1 * k}
       >
-        <Text fit size={13.5 * k} color={color} font={small(theme)}>
-          {title}
-        </Text>
+        <Row width="match_parent" alignItems="center">
+          <Column {...SHARE_WIDTH}>
+            <Text fit size={13.5 * k} color={color} font={small(theme)}>
+              {title}
+            </Text>
+          </Column>
+          {index === 0 ? (
+            <Refreshes updated={updated} paddingLeft={6 * k} paddingVertical={4 * k}>
+              <Updated updated={updated} size={10 * k} color={color} theme={theme} />
+            </Refreshes>
+          ) : (
+            <Row />
+          )}
+        </Row>
         <Row width="match_parent" alignItems="center" justifyContent="space-between">
           <Degrees value={temperature[index]} size={36 * k} color={color} theme={theme} />
           {index === 0 ? <Icon theme={theme} code={code} isDay={isDay} size={32 * k} /> : <Row />}
@@ -198,8 +213,8 @@ function HoursMatchday({ theme, content, k }: PartProps) {
 }
 
 function HoursHalves({ theme, content, k }: PartProps) {
-  const { place, asOf, temperature, high, low, feelsLike, extra, hours } = content;
-  const size = (isLong(temperature) ? 38 : 46) * k;
+  const { place, updated, temperature, high, low, feelsLike, extra, hours } = content;
+  const size = (isLong(temperature) ? 34 : 37) * k;
   const text = (color: string, value: string, textSize = 11.5) => (
     <Text size={textSize * k} color={color} font={small(theme)}>
       {value}
@@ -234,9 +249,12 @@ function HoursHalves({ theme, content, k }: PartProps) {
     <Column {...FILL}>
       <Row {...half} height={112 * k} background={theme.first}>
         <Column {...lead}>
-          <Text fit size={14.5 * k} color={theme.onFirst} font={small(theme)}>
-            {asOf ?? place}
-          </Text>
+          <Refreshes updated={updated} width="match_parent">
+            <Text fit size={14.5 * k} color={theme.onFirst} font={small(theme)}>
+              {place}
+            </Text>
+            <Updated updated={updated} size={11 * k} color={theme.onFirst} theme={theme} />
+          </Refreshes>
           {side(0, theme.onFirst)}
         </Column>
         <Row {...rest}>
@@ -292,8 +310,8 @@ function HoursTall({ theme, content, k }: PartProps) {
 function PlaceHeader({ theme, content, k, height }: PartProps & { height: number }) {
   return (
     <Header theme={theme} plain={strip(theme)} stripes={16} width="match_parent" height={height}>
-      <Row {...FILL} alignItems="center" paddingHorizontal={18 * k} gap={10 * k}>
-        <Column {...SHARE_WIDTH}>
+      <Row {...FILL} alignItems="center" paddingLeft={18 * k}>
+        <Column {...SHARE_WIDTH} paddingRight={8 * k}>
           <Text fit size={15.5 * k} color={theme.onHeader} font={small(theme)}>
             {content.place}
           </Text>
@@ -301,6 +319,15 @@ function PlaceHeader({ theme, content, k, height }: PartProps & { height: number
         <Text size={13 * k} color={theme.onHeader} font={small(theme)}>
           {content.label}
         </Text>
+        <Refreshes
+          updated={content.updated}
+          height="match_parent"
+          paddingLeft={12 * k}
+          paddingRight={18 * k}
+          {...CENTER}
+        >
+          <Updated updated={content.updated} size={11.5 * k} color={theme.onHeader} theme={theme} />
+        </Refreshes>
       </Row>
     </Header>
   );

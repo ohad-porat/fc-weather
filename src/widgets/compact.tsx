@@ -10,6 +10,7 @@ import {
   FILL,
   Header,
   isLong,
+  Refreshes,
   Row,
   scaleFor,
   SHARE_HEIGHT,
@@ -18,17 +19,44 @@ import {
   spoken,
   strip,
   Text,
+  Updated,
   type WidgetProps,
 } from './parts';
 
 // The widgets that are one row tall.
+
+/**
+ * The place, with when it was updated under it. On a 1×1 a smaller spot would be hard to
+ * hit, so all of this refreshes.
+ */
+function PlaceAndTime({
+  theme,
+  content,
+  color,
+  k,
+}: Omit<WidgetProps, 'width' | 'height'> & { color: string; k: number }) {
+  return (
+    <Refreshes
+      updated={content.updated}
+      width="match_parent"
+      height={38 * k}
+      paddingHorizontal={6 * k}
+      {...CENTER}
+    >
+      <Text fit align="center" size={12.5 * k} color={color} font={small(theme)}>
+        {content.place}
+      </Text>
+      <Updated updated={content.updated} size={9.5 * k} color={color} theme={theme} />
+    </Refreshes>
+  );
+}
 
 /** 1×1: the place, and both temperatures next to each other. */
 export function SideBySide(props: WidgetProps) {
   const { theme, content } = props;
   const k = scaleFor(props, 76, 96);
   const matchday = theme.design === 'matchday';
-  const size = (isLong(content.temperature) ? 23.5 : 34) * (matchday ? 1 : 0.76) * k;
+  const size = (isLong(content.temperature) ? 23.5 : 32) * (matchday ? 1 : 0.76) * k;
 
   const side = (value: string, color: string, background: string) => {
     const [number, unit] = value.split('°');
@@ -44,12 +72,8 @@ export function SideBySide(props: WidgetProps) {
 
   return (
     <Card background={theme.second} radius={20 * k} label={spoken(content)}>
-      <Header theme={theme} plain={strip(theme)} stripes={6} width="match_parent" height={28 * k}>
-        <Column {...FILL} {...CENTER} paddingHorizontal={6 * k}>
-          <Text fit align="center" size={12.5 * k} color={theme.onHeader} font={small(theme)}>
-            {content.asOf ?? content.place}
-          </Text>
-        </Column>
+      <Header theme={theme} plain={strip(theme)} stripes={6} width="match_parent" height={38 * k}>
+        <PlaceAndTime theme={theme} content={content} color={theme.onHeader} k={k} />
       </Header>
       <Row {...SHARE_HEIGHT} width="match_parent" alignItems="center">
         {side(content.temperature[0], theme.onFirst, theme.first)}
@@ -65,17 +89,10 @@ export function Stacked(props: WidgetProps) {
   const { theme, content } = props;
   const k = scaleFor(props, 76, 96);
   const matchday = theme.design === 'matchday';
-  const name = (size: number, color: string) => (
-    <Column width="match_parent" paddingHorizontal={6 * k}>
-      <Text fit align="center" size={size * k} color={color} font={small(theme)}>
-        {content.asOf ?? content.place}
-      </Text>
-    </Column>
-  );
   const degrees = (index: 0 | 1, color: string) => (
     <Degrees
       value={content.temperature[index]}
-      size={(matchday ? 29 : 26) * k}
+      size={(matchday ? 25 : 24) * k}
       color={color}
       theme={theme}
     />
@@ -90,11 +107,9 @@ export function Stacked(props: WidgetProps) {
             plain={theme.header}
             stripes={6}
             width="match_parent"
-            height={24 * k}
+            height={38 * k}
           >
-            <Column {...FILL} {...CENTER}>
-              {name(12.5, theme.onHeader)}
-            </Column>
+            <PlaceAndTime theme={theme} content={content} color={theme.onHeader} k={k} />
           </Header>
           <Column {...SHARE_HEIGHT} {...CENTER}>
             {degrees(0, theme.onFirst)}
@@ -106,8 +121,8 @@ export function Stacked(props: WidgetProps) {
         </Column>
       ) : (
         <Column {...FILL}>
-          <Column width="match_parent" height={57 * k} background={theme.first} {...CENTER}>
-            {name(12, theme.onFirst)}
+          <Column width="match_parent" height={65 * k} background={theme.first} alignItems="center">
+            <PlaceAndTime theme={theme} content={content} color={theme.onFirst} k={k} />
             {degrees(0, theme.onFirst)}
           </Column>
           <Column {...SHARE_HEIGHT} width="match_parent" {...CENTER}>
@@ -119,13 +134,10 @@ export function Stacked(props: WidgetProps) {
   );
 }
 
-// A longer one, such as "Thunderstorm with hail", would leave no room for the place.
-const LONGEST_LABEL = 14;
-
 /** 2×1: a scoreboard, with the conditions. */
 export function Scoreboard(props: WidgetProps) {
   const { theme, content } = props;
-  const { place, label, temperature } = content;
+  const { place, label, temperature, updated } = content;
   const k = scaleFor(props, 164, 96);
   const long = isLong(temperature);
 
@@ -137,46 +149,63 @@ export function Scoreboard(props: WidgetProps) {
           plain={theme.header}
           stripes={10}
           width="match_parent"
-          height={30 * k}
+          height={38 * k}
         >
-          <Row {...FILL} alignItems="center" paddingHorizontal={12 * k} gap={6 * k}>
+          <Row {...FILL} alignItems="center" paddingLeft={12 * k}>
             <Column {...SHARE_WIDTH}>
-              <Text fit size={14 * k} color={theme.onHeader} font={small(theme)}>
+              <Text fit size={13.5 * k} color={theme.onHeader} font={small(theme)}>
                 {place}
               </Text>
-            </Column>
-            {label.length <= LONGEST_LABEL && (
-              <Text size={11.5 * k} color={theme.onHeader} font={small(theme)}>
+              <Text fit size={10.5 * k} color={theme.onHeader} font={small(theme)}>
                 {label}
               </Text>
-            )}
+            </Column>
+            <Refreshes
+              updated={updated}
+              height="match_parent"
+              paddingLeft={8 * k}
+              paddingRight={12 * k}
+              {...CENTER}
+            >
+              <Updated updated={updated} size={10.5 * k} color={theme.onHeader} theme={theme} />
+            </Refreshes>
           </Row>
         </Header>
-        <Board theme={theme} values={temperature} size={(long ? 35 : 46) * k} line={44 * k} k={k} />
+        <Board theme={theme} values={temperature} size={(long ? 35 : 44) * k} line={40 * k} k={k} />
       </Card>
     );
   }
 
-  const half = (title: string, value: string, color: string, background: string) => (
-    <Column
-      {...SHARE_WIDTH}
-      height="match_parent"
-      background={background}
-      paddingHorizontal={6 * k}
-      gap={4 * k}
-      {...CENTER}
-    >
-      <Text fit align="center" size={12.5 * k} color={color} font={small(theme)}>
-        {title}
-      </Text>
+  const half = (top: ReactNode, value: string, color: string, background: string) => (
+    <Column {...SHARE_WIDTH} height="match_parent" background={background} {...CENTER}>
+      {top}
       <Degrees value={value} size={(long ? 29 : 38) * k} color={color} theme={theme} />
     </Column>
   );
   return (
     <Card background={theme.second} radius={20 * k} label={spoken(content)}>
       <Row {...FILL}>
-        {half(place, temperature[0], theme.onFirst, theme.first)}
-        {half(label, temperature[1], theme.onSecond, theme.second)}
+        {half(
+          <Column width="match_parent" height={34 * k} paddingHorizontal={6 * k} {...CENTER}>
+            <Text fit align="center" size={12.5 * k} color={theme.onFirst} font={small(theme)}>
+              {place}
+            </Text>
+            <Text fit align="center" size={10.5 * k} color={theme.onFirst} font={small(theme)}>
+              {label}
+            </Text>
+          </Column>,
+          temperature[0],
+          theme.onFirst,
+          theme.first,
+        )}
+        {half(
+          <Refreshes updated={updated} width="match_parent" height={34 * k} {...CENTER}>
+            <Updated updated={updated} size={10.5 * k} color={theme.onSecond} theme={theme} />
+          </Refreshes>,
+          temperature[1],
+          theme.onSecond,
+          theme.second,
+        )}
       </Row>
     </Card>
   );
@@ -185,17 +214,20 @@ export function Scoreboard(props: WidgetProps) {
 /** 4×1: the biggest numbers. */
 export function BigNumbers(props: WidgetProps) {
   const { theme, content } = props;
-  const { place, label, temperature } = content;
+  const { place, label, temperature, updated } = content;
   const k = scaleFor(props, 340, 96);
   const long = isLong(temperature);
   const about = (color: string): ReactNode => (
-    <Column {...SHARE_WIDTH} gap={3 * k}>
+    <Column {...SHARE_WIDTH} gap={3 * k} paddingTop={8 * k}>
       <Text fit size={17 * k} color={color} font={small(theme)}>
         {place}
       </Text>
       <Text fit size={12.5 * k} color={color} font={small(theme)}>
         {label}
       </Text>
+      <Refreshes updated={updated} width="match_parent" paddingVertical={7 * k}>
+        <Updated updated={updated} size={11.5 * k} color={color} theme={theme} />
+      </Refreshes>
     </Column>
   );
 
