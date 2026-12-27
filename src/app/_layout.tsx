@@ -1,15 +1,20 @@
 import { Stack } from 'expo-router';
+import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { StyleSheet } from 'react-native';
+import { useEffect } from 'react';
+import { Appearance, StyleSheet } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { PlacesProvider } from '../context/places';
-import { PreferencesProvider } from '../context/preferences';
+import { PreferencesProvider, usePreferences } from '../context/preferences';
 import { WeatherProvider } from '../context/weather';
-import { colors } from '../theme';
+import { useTheme } from '../theme';
 
 // Opening a screen directly still puts the tabs behind it.
 export const unstable_settings = { initialRouteName: '(tabs)' };
+
+// The splash screen stays until the saved design is known, so no other one flashes by.
+SplashScreen.preventAutoHideAsync();
 
 export default function Layout() {
   return (
@@ -17,22 +22,44 @@ export default function Layout() {
       <PreferencesProvider>
         <PlacesProvider>
           <WeatherProvider>
-            <StatusBar style="dark" />
-            <Stack
-              screenOptions={{
-                headerTintColor: colors.navy,
-                headerShadowVisible: false,
-                contentStyle: { backgroundColor: colors.background },
-              }}
-            >
-              <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-              <Stack.Screen name="places" options={{ title: 'Places' }} />
-              <Stack.Screen name="settings" options={{ title: 'Settings' }} />
-            </Stack>
+            <Screens />
           </WeatherProvider>
         </PlacesProvider>
       </PreferencesProvider>
     </GestureHandlerRootView>
+  );
+}
+
+function Screens() {
+  const theme = useTheme();
+  const { appearance } = usePreferences();
+
+  useEffect(() => {
+    SplashScreen.hideAsync();
+  }, []);
+
+  // Tells Android too, so its own buttons and dialogs match a chosen theme.
+  useEffect(() => {
+    Appearance.setColorScheme(appearance === 'system' ? 'auto' : appearance);
+  }, [appearance]);
+
+  return (
+    <>
+      <StatusBar style={theme.isDark ? 'light' : 'dark'} />
+      <Stack
+        screenOptions={{
+          headerStyle: { backgroundColor: theme.header },
+          headerTintColor: theme.onHeader,
+          headerTitleStyle: { fontFamily: theme.fonts.bold },
+          headerShadowVisible: false,
+          contentStyle: { backgroundColor: theme.background },
+        }}
+      >
+        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+        <Stack.Screen name="places" options={{ title: 'Places' }} />
+        <Stack.Screen name="settings" options={{ title: 'Settings' }} />
+      </Stack>
+    </>
   );
 }
 

@@ -1,12 +1,13 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { FlatList, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { ThemedText } from '../components/themed-text';
 import { usePlaces } from '../context/places';
 import { type City, searchCities } from '../lib/cities';
-import { colors } from '../theme';
+import { themed, useTheme } from '../theme';
 
 const MIN_LETTERS = 2;
 const TYPING_PAUSE_MS = 300;
@@ -19,6 +20,8 @@ export default function Places() {
   const { favorites, selected, select, toggleFavorite } = usePlaces();
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const theme = useTheme();
+  const styles = useStyles();
 
   const query = text.trim();
   const searching = query.length >= MIN_LETTERS;
@@ -46,7 +49,8 @@ export default function Places() {
   };
 
   const status = () => {
-    if (!searching) return favorites.length ? null : 'Search for a city, then tap its star to keep it here.';
+    if (!searching)
+      return favorites.length ? null : 'Search for a city, then tap its star to keep it here.';
     if (search?.query !== query) return 'Searching…';
     if (search.failed) return "Couldn't search. Check your connection.";
     return search.cities.length ? null : `No places found for "${query}".`;
@@ -56,13 +60,13 @@ export default function Places() {
   return (
     <View style={styles.page}>
       <View style={styles.search}>
-        <MaterialCommunityIcons name="magnify" size={22} color={colors.muted} />
+        <MaterialCommunityIcons name="magnify" size={22} color={theme.muted} />
         <TextInput
           accessibilityLabel="Search for a city"
           autoCorrect={false}
           onChangeText={setText}
           placeholder="Search for a city"
-          placeholderTextColor={colors.muted}
+          placeholderTextColor={theme.muted}
           returnKeyType="search"
           style={styles.input}
           value={text}
@@ -74,7 +78,7 @@ export default function Places() {
             hitSlop={12}
             onPress={() => setText('')}
           >
-            <MaterialCommunityIcons name="close" size={20} color={colors.muted} />
+            <MaterialCommunityIcons name="close" size={20} color={theme.muted} />
           </Pressable>
         )}
       </View>
@@ -93,7 +97,13 @@ export default function Places() {
             />
           )
         }
-        ListFooterComponent={message ? <Text style={styles.message}>{message}</Text> : undefined}
+        ListFooterComponent={
+          message ? (
+            <ThemedText muted style={styles.message}>
+              {message}
+            </ThemedText>
+          ) : undefined
+        }
         renderItem={({ item: city }) => (
           <PlaceRow
             name={city.name}
@@ -120,6 +130,8 @@ type RowProps = {
 };
 
 function PlaceRow({ icon, name, area, selected, onPress, favorite, onToggleFavorite }: RowProps) {
+  const theme = useTheme();
+  const styles = useStyles();
   return (
     <View style={styles.row}>
       <Pressable
@@ -128,12 +140,18 @@ function PlaceRow({ icon, name, area, selected, onPress, favorite, onToggleFavor
         onPress={onPress}
         style={styles.place}
       >
-        {icon && <MaterialCommunityIcons name={icon} size={22} color={colors.navy} />}
+        {icon && <MaterialCommunityIcons name={icon} size={22} color={theme.text} />}
         <View style={styles.names}>
-          <Text style={[styles.name, selected && styles.selected]}>{name}</Text>
-          {area ? <Text style={styles.area}>{area}</Text> : null}
+          <ThemedText weight={selected ? 'bold' : 'regular'} size={17}>
+            {name}
+          </ThemedText>
+          {area ? (
+            <ThemedText muted size={14}>
+              {area}
+            </ThemedText>
+          ) : null}
         </View>
-        {selected && <MaterialCommunityIcons name="check" size={20} color={colors.navy} />}
+        {selected && <MaterialCommunityIcons name="check" size={20} color={theme.text} />}
       </Pressable>
       {onToggleFavorite && (
         <Pressable
@@ -145,7 +163,7 @@ function PlaceRow({ icon, name, area, selected, onPress, favorite, onToggleFavor
           <MaterialCommunityIcons
             name={favorite ? 'star' : 'star-outline'}
             size={26}
-            color={favorite ? colors.gold : colors.muted}
+            color={favorite ? theme.sun : theme.muted}
           />
         </Pressable>
       )}
@@ -153,30 +171,42 @@ function PlaceRow({ icon, name, area, selected, onPress, favorite, onToggleFavor
   );
 }
 
-const styles = StyleSheet.create({
-  page: { flex: 1, paddingHorizontal: 20 },
-  search: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    paddingHorizontal: 14,
-    marginVertical: 8,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 12,
-  },
-  input: { flex: 1, minHeight: 48, color: colors.navy, fontSize: 17 },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border,
-  },
-  place: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 60, paddingVertical: 8 },
-  names: { flex: 1 },
-  name: { color: colors.navy, fontSize: 17, fontWeight: '500' },
-  selected: { fontWeight: '700' },
-  area: { color: colors.muted, fontSize: 14, marginTop: 2 },
-  star: { width: 48, height: 48, alignItems: 'flex-end', justifyContent: 'center' },
-  message: { color: colors.muted, fontSize: 15, paddingVertical: 20 },
-});
+const useStyles = themed((theme) =>
+  StyleSheet.create({
+    page: { flex: 1, paddingHorizontal: 20 },
+    search: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 8,
+      paddingHorizontal: 14,
+      marginVertical: 12,
+      borderWidth: 1,
+      borderColor: theme.line,
+      borderRadius: 12,
+    },
+    input: {
+      flex: 1,
+      minHeight: 48,
+      color: theme.text,
+      fontFamily: theme.fonts.regular,
+      fontSize: 17,
+    },
+    row: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      borderBottomWidth: 1,
+      borderBottomColor: theme.line,
+    },
+    place: {
+      flex: 1,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 12,
+      minHeight: 60,
+      paddingVertical: 8,
+    },
+    names: { flex: 1 },
+    star: { width: 48, height: 48, alignItems: 'flex-end', justifyContent: 'center' },
+    message: { paddingVertical: 20 },
+  }),
+);

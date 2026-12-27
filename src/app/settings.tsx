@@ -1,11 +1,21 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
+import { ThemedText } from '../components/themed-text';
 import { type Preferences, usePreferences } from '../context/preferences';
-import { colors } from '../theme';
+import { themed, useTheme } from '../theme';
 
-type Option<T> = { value: T; title: string; example: string };
+type Option<T> = { value: T; title: string; example?: string };
 
+const DESIGNS: Option<Preferences['design']>[] = [
+  { value: 'matchday', title: 'Matchday', example: 'A scoreboard, with one unit on each side' },
+  { value: 'halves', title: 'Halves', example: 'Simple, with one unit in each half' },
+];
+const APPEARANCES: Option<Preferences['appearance']>[] = [
+  { value: 'system', title: 'System', example: 'Same as your phone' },
+  { value: 'light', title: 'Light' },
+  { value: 'dark', title: 'Dark' },
+];
 const UNIT_ORDERS: Option<Preferences['unitOrder']>[] = [
   { value: 'imperial', title: 'Imperial first', example: '70°F / 21°C' },
   { value: 'metric', title: 'Metric first', example: '21°C / 70°F' },
@@ -16,9 +26,22 @@ const CLOCK_FORMATS: Option<Preferences['clockFormat']>[] = [
 ];
 
 export default function Settings() {
-  const { unitOrder, clockFormat, update } = usePreferences();
+  const { design, appearance, unitOrder, clockFormat, update } = usePreferences();
+  const styles = useStyles();
   return (
     <ScrollView contentContainerStyle={styles.page}>
+      <Choice
+        title="Design"
+        options={DESIGNS}
+        value={design}
+        onChange={(value) => update({ design: value })}
+      />
+      <Choice
+        title="Theme"
+        options={APPEARANCES}
+        value={appearance}
+        onChange={(value) => update({ appearance: value })}
+      />
       <Choice
         title="Unit order"
         options={UNIT_ORDERS}
@@ -31,23 +54,37 @@ export default function Settings() {
         value={clockFormat}
         onChange={(value) => update({ clockFormat: value })}
       />
-      <Text
+      <ThemedText
         accessibilityRole="link"
+        muted
+        size={14}
         style={styles.credit}
         onPress={() => Linking.openURL('https://open-meteo.com/')}
       >
         Weather data by Open-Meteo.com (CC BY 4.0)
-      </Text>
+      </ThemedText>
     </ScrollView>
   );
 }
 
 function Choice<T extends string>({
-  title, options, value, onChange,
-}: { title: string; options: Option<T>[]; value: T; onChange: (value: T) => void }) {
+  title,
+  options,
+  value,
+  onChange,
+}: {
+  title: string;
+  options: Option<T>[];
+  value: T;
+  onChange: (value: T) => void;
+}) {
+  const { text } = useTheme();
+  const styles = useStyles();
   return (
     <View accessibilityRole="radiogroup" accessibilityLabel={title}>
-      <Text style={styles.heading}>{title}</Text>
+      <ThemedText accessibilityRole="header" muted weight="semibold" size={14}>
+        {title}
+      </ThemedText>
       {options.map((option) => {
         const checked = option.value === value;
         return (
@@ -58,14 +95,20 @@ function Choice<T extends string>({
             onPress={() => onChange(option.value)}
             style={styles.option}
           >
-            <View>
-              <Text style={styles.title}>{option.title}</Text>
-              <Text style={styles.example}>{option.example}</Text>
+            <View style={styles.names}>
+              <ThemedText weight="semibold" size={17}>
+                {option.title}
+              </ThemedText>
+              {option.example && (
+                <ThemedText muted size={14}>
+                  {option.example}
+                </ThemedText>
+              )}
             </View>
             <MaterialCommunityIcons
               name={checked ? 'radiobox-marked' : 'radiobox-blank'}
               size={24}
-              color={colors.navy}
+              color={text}
             />
           </Pressable>
         );
@@ -74,18 +117,19 @@ function Choice<T extends string>({
   );
 }
 
-const styles = StyleSheet.create({
-  page: { padding: 20, gap: 28 },
-  heading: { color: colors.muted, fontSize: 14, fontWeight: '600', marginBottom: 4 },
-  option: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingVertical: 14,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border,
-  },
-  title: { color: colors.navy, fontSize: 17, fontWeight: '600' },
-  example: { color: colors.muted, fontSize: 14, marginTop: 2 },
-  credit: { color: colors.muted, textDecorationLine: 'underline' },
-});
+const useStyles = themed((theme) =>
+  StyleSheet.create({
+    page: { padding: 20, gap: 28 },
+    option: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      minHeight: 56,
+      paddingVertical: 8,
+      borderBottomWidth: 1,
+      borderBottomColor: theme.line,
+    },
+    names: { flex: 1 },
+    credit: { textDecorationLine: 'underline' },
+  }),
+);

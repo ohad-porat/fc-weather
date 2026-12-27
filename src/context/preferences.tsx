@@ -3,11 +3,22 @@ import { createContext, type ReactNode, useContext, useEffect, useState } from '
 import { load, save } from '../lib/storage';
 import type { ClockFormat } from '../lib/time';
 import type { Dual } from '../lib/units';
+import type { Appearance, Design } from '../theme';
 
-export type Preferences = { unitOrder: 'imperial' | 'metric'; clockFormat: ClockFormat };
+export type Preferences = {
+  design: Design;
+  appearance: Appearance;
+  unitOrder: 'imperial' | 'metric';
+  clockFormat: ClockFormat;
+};
 
 const KEY = 'preferences';
-const DEFAULTS: Preferences = { unitOrder: 'imperial', clockFormat: '12h' };
+const DEFAULTS: Preferences = {
+  design: 'matchday',
+  appearance: 'system',
+  unitOrder: 'imperial',
+  clockFormat: '12h',
+};
 
 const PreferencesContext = createContext<
   Preferences & { update: (change: Partial<Preferences>) => void }

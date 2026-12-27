@@ -1,7 +1,7 @@
-import { router } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { TabSlot, useTabTrigger } from 'expo-router/ui';
 import type { ReactNode } from 'react';
-import { useEffect } from 'react';
+import { useCallback, useEffect } from 'react';
 import { StyleSheet, useWindowDimensions } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import Animated, {
@@ -14,7 +14,7 @@ import Animated, {
 import { scheduleOnRN } from 'react-native-worklets';
 
 import { pageAt, pageOffset, restingPosition } from '../lib/pager';
-import { colors } from '../theme';
+import { useTheme } from '../theme';
 
 type Tab = { name: string; href: '/' | '/hourly' | '/daily' };
 
@@ -31,9 +31,12 @@ export function TabPager({ tabs }: { tabs: readonly Tab[] }) {
   const resting = useSharedValue(focused);
 
   // Tabs normally load on first visit, which would leave a blank page under the finger.
-  useEffect(() => {
-    for (const { href } of tabs) router.prefetch(href);
-  }, [tabs]);
+  // Only while in front: from behind another screen, this would load a second set of tabs.
+  useFocusEffect(
+    useCallback(() => {
+      for (const { href } of tabs) router.prefetch(href);
+    }, [tabs]),
+  );
 
   // A tab chosen any other way (tab bar, back button) shows at once.
   useEffect(() => {
@@ -96,12 +99,16 @@ type PageProps = {
 };
 
 function Page({ page, position, count, width, isFocused, children }: PageProps) {
+  const { background } = useTheme();
   const slide = useAnimatedStyle(() => ({
     transform: [{ translateX: pageOffset(page, position.value, count) * width }],
   }));
   return (
     // Screen readers should only find the page in view.
-    <Animated.View aria-hidden={!isFocused} style={[StyleSheet.absoluteFill, styles.page, slide]}>
+    <Animated.View
+      aria-hidden={!isFocused}
+      style={[StyleSheet.absoluteFill, { backgroundColor: background }, slide]}
+    >
       {children}
     </Animated.View>
   );
@@ -109,5 +116,4 @@ function Page({ page, position, count, width, isFocused, children }: PageProps) 
 
 const styles = StyleSheet.create({
   pager: { flex: 1, overflow: 'hidden' },
-  page: { backgroundColor: colors.background },
 });
