@@ -2,7 +2,7 @@ import { View } from 'react-native';
 import Svg, { Circle, G, Path } from 'react-native-svg';
 
 import { condition, type Sky } from '../lib/conditions';
-import { useTheme } from '../theme';
+import { type Theme, useTheme } from '../theme';
 
 const RAYS = Array.from({ length: 8 }, (_, i) => {
   const x = Math.cos((i * Math.PI) / 4);
@@ -18,46 +18,49 @@ type IconProps = { code: number; isDay?: boolean; size: number };
 /** The small icon for a condition. */
 export function WeatherIcon({ code, isDay = true, size }: IconProps) {
   const theme = useTheme();
-  const { label, sky } = condition(code);
+  return (
+    <View accessible accessibilityRole="image" accessibilityLabel={condition(code).label}>
+      {drawIcon(theme, code, isDay, size)}
+    </View>
+  );
+}
+
+/** Widgets use the drawings too, and cannot call hooks, so these take the theme directly. */
+export function drawIcon(theme: Theme, code: number, isDay: boolean, size: number) {
+  const { sky } = condition(code);
   const lifted = sky.falling || sky.fog;
   return (
-    <View accessible accessibilityRole="image" accessibilityLabel={label}>
-      <Svg width={size} height={size} viewBox="0 0 24 24">
-        {sky.sun && (
-          <G transform={sky.cloud ? 'translate(-1.5 -3.5) scale(.86)' : undefined}>
-            {isDay ? (
-              <>
-                <Circle cx={12} cy={12} r={4.6} fill={theme.sun} />
-                <Path d={RAYS} stroke={theme.sun} strokeWidth={1.8} strokeLinecap="round" />
-              </>
-            ) : (
-              <Path
-                d={MOON}
-                fill={theme.sun}
-                transform={sky.cloud ? 'translate(5 0)' : undefined}
-              />
-            )}
-          </G>
-        )}
-        {sky.cloud && (
-          <Path
-            d={CLOUD}
-            fill={theme.cloud}
-            transform={`translate(${sky.sun ? 1.6 : 0} ${lifted ? -3.4 : sky.sun ? 2.4 : -1})`}
-          />
-        )}
-        <Falling sky={sky} spots={[8, 12.4, 16.8]} top={17.6} unit={1} color={theme.rain} />
-        {sky.fog && (
-          <Path
-            d="M6 18.6h12M8.5 21.8h7"
-            stroke={theme.cloud}
-            strokeWidth={1.8}
-            strokeLinecap="round"
-          />
-        )}
-        {sky.lightning && <Path d={BOLT} fill={theme.sun} />}
-      </Svg>
-    </View>
+    <Svg width={size} height={size} viewBox="0 0 24 24">
+      {sky.sun && (
+        <G transform={sky.cloud ? 'translate(-1.5 -3.5) scale(.86)' : undefined}>
+          {isDay ? (
+            <>
+              <Circle cx={12} cy={12} r={4.6} fill={theme.sun} />
+              <Path d={RAYS} stroke={theme.sun} strokeWidth={1.8} strokeLinecap="round" />
+            </>
+          ) : (
+            <Path d={MOON} fill={theme.sun} transform={sky.cloud ? 'translate(5 0)' : undefined} />
+          )}
+        </G>
+      )}
+      {sky.cloud && (
+        <Path
+          d={CLOUD}
+          fill={theme.cloud}
+          transform={`translate(${sky.sun ? 1.6 : 0} ${lifted ? -3.4 : sky.sun ? 2.4 : -1})`}
+        />
+      )}
+      <Falling sky={sky} spots={[8, 12.4, 16.8]} top={17.6} unit={1} color={theme.rain} />
+      {sky.fog && (
+        <Path
+          d="M6 18.6h12M8.5 21.8h7"
+          stroke={theme.cloud}
+          strokeWidth={1.8}
+          strokeLinecap="round"
+        />
+      )}
+      {sky.lightning && <Path d={BOLT} fill={theme.sun} />}
+    </Svg>
   );
 }
 
@@ -96,7 +99,10 @@ export const SCENE = { width: 240, height: 126 };
 
 /** The large drawing above the Matchday scoreboard. */
 export function WeatherScene({ code, isDay }: { code: number; isDay: boolean }) {
-  const { isDark } = useTheme();
+  return drawScene(useTheme(), code, isDay);
+}
+
+export function drawScene({ isDark }: Theme, code: number, isDay: boolean) {
   const { sky } = condition(code);
   const disc = isDark ? '#ffe7b5' : '#ffffff';
   const cloud = isDark ? '#ffffff' : '#002651';

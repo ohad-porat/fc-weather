@@ -20,6 +20,11 @@ const DEFAULTS: Preferences = {
   clockFormat: '12h',
 };
 
+export const loadPreferences = async (): Promise<Preferences> => ({
+  ...DEFAULTS,
+  ...(await load<Partial<Preferences>>(KEY, {})),
+});
+
 const PreferencesContext = createContext<
   Preferences & { update: (change: Partial<Preferences>) => void }
 >({ ...DEFAULTS, update: () => {} });
@@ -28,7 +33,7 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
   const [preferences, setPreferences] = useState<Preferences | null>(null);
 
   useEffect(() => {
-    load<Partial<Preferences>>(KEY, {}).then((saved) => setPreferences({ ...DEFAULTS, ...saved }));
+    loadPreferences().then(setPreferences);
   }, []);
 
   // Wait for the saved choice, so the units do not visibly swap places on launch.
@@ -44,9 +49,11 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
 
 export const usePreferences = () => useContext(PreferencesContext);
 
-/** Returns a function that puts both formatted values in the order the user chose. */
-export const useOrdered = () => {
-  const { unitOrder } = usePreferences();
-  return ({ imperial, metric }: Dual): [string, string] =>
+/** Returns a function that puts both formatted values in the given order. */
+export const orderedBy =
+  (unitOrder: Preferences['unitOrder']) =>
+  ({ imperial, metric }: Dual): [string, string] =>
     unitOrder === 'imperial' ? [imperial, metric] : [metric, imperial];
-};
+
+/** The same, in the order the user chose. */
+export const useOrdered = () => orderedBy(usePreferences().unitOrder);

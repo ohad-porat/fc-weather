@@ -3,7 +3,7 @@
     "name": "FC Weather",
     "slug": "fc-weather",
     "scheme": "fcweather",
-    "version": "2.1.0",
+    "version": "2.2.0",
     "description": "Weather in metric and imperial units at the same time.",
     "platforms": [
       "android"
@@ -41,6 +41,49 @@
             "./node_modules/@expo-google-fonts/figtree/400Regular/Figtree_400Regular.ttf",
             "./node_modules/@expo-google-fonts/figtree/600SemiBold/Figtree_600SemiBold.ttf",
             "./node_modules/@expo-google-fonts/figtree/700Bold/Figtree_700Bold.ttf"
+          ]
+        }
+      ],
+      [
+        "react-native-android-widget",
+        {
+          "widgets": [
+            {
+              "name": "SideBySide",
+              "label": "Side by side",
+              "description": "The temperature in °F and °C.",
+              "minWidth": "48dp",
+              "minHeight": "48dp",
+              "targetCellWidth": 1,
+              "targetCellHeight": 1,
+              "resizeMode": "none",
+              "previewImage": "./assets/widgets/side-by-side.png",
+              "updatePeriodMillis": 1800000
+            },
+            {
+              "name": "Square",
+              "label": "Today",
+              "description": "The temperature, high, low, and rain, snow or wind.",
+              "minWidth": "110dp",
+              "minHeight": "110dp",
+              "targetCellWidth": 2,
+              "targetCellHeight": 2,
+              "resizeMode": "none",
+              "previewImage": "./assets/widgets/square.png",
+              "updatePeriodMillis": 1800000
+            },
+            {
+              "name": "Hours",
+              "label": "Next hours",
+              "description": "Now and the next five hours. Make it taller for more detail.",
+              "minWidth": "250dp",
+              "minHeight": "110dp",
+              "targetCellWidth": 4,
+              "targetCellHeight": 2,
+              "resizeMode": "horizontal|vertical",
+              "previewImage": "./assets/widgets/hours.png",
+              "updatePeriodMillis": 1800000
+            }
           ]
         }
       ]

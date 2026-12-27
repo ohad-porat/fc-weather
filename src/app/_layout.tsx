@@ -9,6 +9,7 @@ import { PlacesProvider } from '../context/places';
 import { PreferencesProvider, usePreferences } from '../context/preferences';
 import { WeatherProvider } from '../context/weather';
 import { useTheme } from '../theme';
+import { useWidgetUpdates } from '../widgets/update';
 
 // Opening a screen directly still puts the tabs behind it.
 export const unstable_settings = { anchor: '(tabs)' };
@@ -33,6 +34,7 @@ export default function Layout() {
 function Screens() {
   const theme = useTheme();
   const { appearance } = usePreferences();
+  useWidgetUpdates();
 
   useEffect(() => {
     SplashScreen.hideAsync();

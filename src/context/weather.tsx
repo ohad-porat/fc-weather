@@ -3,17 +3,16 @@ import {
 } from 'react';
 import { AppState } from 'react-native';
 
-import type { City } from '../lib/cities';
-import { getCoordinates, getPlaceName, LocationDeniedError } from '../lib/location';
-import { load, save } from '../lib/storage';
-import { fetchForecast, type Forecast } from '../lib/weather';
+import { getCoordinates, LocationDeniedError } from '../lib/location';
+import { fetchSnapshot, isStale, loadSnapshot, placeKey, type Snapshot } from '../lib/snapshot';
+import type { Forecast } from '../lib/weather';
 import { usePlaces } from './places';
 
 export type Problem = 'location-denied' | 'failed';
-type Snapshot = { forecast: Forecast; name: string | null; fetchedAt: number };
 type State = { snapshot: Snapshot | null; problem: Problem | null; refreshing: boolean };
 type Weather = {
   forecast: Forecast | null;
+  snapshot: Snapshot | null;
   /** Name of the place shown. */
   name: string;
   problem: Problem | null;
@@ -21,14 +20,10 @@ type Weather = {
   refresh: () => void;
 };
 
-const STALE_AFTER_MS = 15 * 60 * 1000;
 const EMPTY: State = { snapshot: null, problem: null, refreshing: false };
 
-// Change the version when Forecast changes shape, so old saved data is ignored.
-const placeKey = (city: City | null) => `snapshot:v2:${city?.id ?? 'current'}`;
-
 const WeatherContext = createContext<Weather>({
-  forecast: null, name: '', problem: null, refreshing: false, refresh: () => {},
+  forecast: null, snapshot: null, name: '', problem: null, refreshing: false, refresh: () => {},
 });
 
 export function WeatherProvider({ children }: { children: ReactNode }) {
@@ -40,6 +35,7 @@ export function WeatherProvider({ children }: { children: ReactNode }) {
   const { snapshot, problem, refreshing } = tagged.key === key ? tagged.state : EMPTY;
 
   const inFlight = useRef<string | null>(null);
+  // Goes by the position's age: a widget may have refreshed the weather of a place since left.
   const fetched = useRef({ key, at: 0 });
 
   const patch = useCallback(
@@ -58,13 +54,7 @@ export function WeatherProvider({ children }: { children: ReactNode }) {
 
     let result: Partial<State>;
     try {
-      const coordinates = city ?? (await getCoordinates());
-      const [forecast, name] = await Promise.all([
-        fetchForecast(coordinates),
-        city ? city.name : getPlaceName(coordinates),
-      ]);
-      const next = { forecast, name, fetchedAt: Date.now() };
-      save(key, next);
+      const next = await fetchSnapshot(city, city ?? (await getCoordinates()));
       result = { snapshot: next, problem: null };
     } catch (error) {
       console.warn('Could not refresh the weather', error);
@@ -74,21 +64,20 @@ export function WeatherProvider({ children }: { children: ReactNode }) {
     // The user may have switched to another place while this one was loading.
     if (inFlight.current !== key) return;
     inFlight.current = null;
-    if (result.snapshot) fetched.current = { key, at: result.snapshot.fetchedAt };
+    if (result.snapshot) fetched.current = { key, at: result.snapshot.locatedAt };
     patch({ ...result, refreshing: false });
   }, [city, key, patch]);
 
   useEffect(() => {
     let active = true;
     const refreshIfStale = () => {
-      const age = fetched.current.key === key ? Date.now() - fetched.current.at : Infinity;
-      if (age > STALE_AFTER_MS) refresh();
+      if (fetched.current.key !== key || isStale(fetched.current.at)) refresh();
     };
 
-    load<Snapshot | null>(key, null).then((saved) => {
+    loadSnapshot(city).then((saved) => {
       if (!active) return;
       if (saved) {
-        fetched.current = { key, at: saved.fetchedAt };
+        fetched.current = { key, at: saved.locatedAt };
         patch({ snapshot: saved });
       }
       refreshIfStale();
@@ -102,12 +91,13 @@ export function WeatherProvider({ children }: { children: ReactNode }) {
       inFlight.current = null;
       subscription.remove();
     };
-  }, [key, patch, refresh]);
+  }, [city, key, patch, refresh]);
 
   return (
     <WeatherContext
       value={{
         forecast: snapshot?.forecast ?? null,
+        snapshot,
         name: city?.name ?? snapshot?.name ?? 'Current location',
         problem,
         refreshing,

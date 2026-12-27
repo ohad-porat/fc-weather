@@ -8,6 +8,8 @@ type Places = { favorites: City[]; selected: City | null };
 
 const KEY = 'places';
 
+export const loadPlaces = () => load<Places>(KEY, { favorites: [], selected: null });
+
 const PlacesContext = createContext<
   Places & { select: (city: City | null) => void; toggleFavorite: (city: City) => void }
 >({ favorites: [], selected: null, select: () => {}, toggleFavorite: () => {} });
@@ -16,7 +18,7 @@ export function PlacesProvider({ children }: { children: ReactNode }) {
   const [places, setPlaces] = useState<Places | null>(null);
 
   useEffect(() => {
-    load<Places>(KEY, { favorites: [], selected: null }).then(setPlaces);
+    loadPlaces().then(setPlaces);
   }, []);
 
   if (!places) return null;
