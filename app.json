@@ -3,7 +3,7 @@
     "name": "FC Weather",
     "slug": "fc-weather",
     "scheme": "fcweather",
-    "version": "2.2.0",
+    "version": "2.3.0",
     "description": "Weather in metric and imperial units at the same time.",
     "platforms": [
       "android"
@@ -61,6 +61,42 @@
               "updatePeriodMillis": 1800000
             },
             {
+              "name": "Stacked",
+              "label": "Stacked",
+              "description": "°F and °C above each other.",
+              "minWidth": "48dp",
+              "minHeight": "48dp",
+              "targetCellWidth": 1,
+              "targetCellHeight": 1,
+              "resizeMode": "none",
+              "previewImage": "./assets/widgets/stacked.png",
+              "updatePeriodMillis": 1800000
+            },
+            {
+              "name": "Scoreboard",
+              "label": "Scoreboard",
+              "description": "°F, °C and the conditions.",
+              "minWidth": "110dp",
+              "minHeight": "48dp",
+              "targetCellWidth": 2,
+              "targetCellHeight": 1,
+              "resizeMode": "none",
+              "previewImage": "./assets/widgets/scoreboard.png",
+              "updatePeriodMillis": 1800000
+            },
+            {
+              "name": "BigNumbers",
+              "label": "Big numbers",
+              "description": "°F and °C as large as they get.",
+              "minWidth": "250dp",
+              "minHeight": "48dp",
+              "targetCellWidth": 4,
+              "targetCellHeight": 1,
+              "resizeMode": "none",
+              "previewImage": "./assets/widgets/big-numbers.png",
+              "updatePeriodMillis": 1800000
+            },
+            {
               "name": "Square",
               "label": "Today",
               "description": "The temperature, high, low, and rain, snow or wind.",
@@ -82,6 +118,18 @@
               "targetCellHeight": 2,
               "resizeMode": "horizontal|vertical",
               "previewImage": "./assets/widgets/hours.png",
+              "updatePeriodMillis": 1800000
+            },
+            {
+              "name": "Places",
+              "label": "My places",
+              "description": "Your favorite cities. Make it taller to fit more.",
+              "minWidth": "250dp",
+              "minHeight": "110dp",
+              "targetCellWidth": 4,
+              "targetCellHeight": 2,
+              "resizeMode": "horizontal|vertical",
+              "previewImage": "./assets/widgets/places.png",
               "updatePeriodMillis": 1800000
             }
           ]

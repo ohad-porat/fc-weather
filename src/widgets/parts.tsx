@@ -11,6 +11,7 @@ import {
 
 import { drawIcon } from '../components/weather-art';
 import type { Theme } from '../theme';
+import type { Content, Pair } from './content';
 import { svgString } from './svg-string';
 
 // Widgets are drawn by Android itself, from a few basic boxes. They cannot use hooks,
@@ -181,5 +182,72 @@ export function Icon({
       svg={svgString(drawIcon(theme, code, isDay, 24))}
       style={{ width: size, height: size }}
     />
+  );
+}
+
+export type WidgetProps = { theme: Theme; content: Content; width: number; height: number };
+
+const GOLD = '#ffbb42';
+/** A tint that sets a header apart from the two halves under it. */
+export const strip = (theme: Theme) => (theme.isDark ? '#1c4377' : '#dfe7f1');
+export const small = (theme: Theme) => theme.fonts.semibold;
+
+// Phones give widgets different sizes, so each is designed at one size and scaled to fit.
+export const scaleFor = (
+  { width, height }: WidgetProps,
+  designWidth: number,
+  designHeight: number,
+) => Math.min(width / designWidth, height / designHeight);
+
+/** Both numbers get the size that fits the longer one, such as "-13" or "104". */
+export const isLong = (values: Pair) => values.some((value) => value.split('°')[0].length > 2);
+
+/** The rounded shape of every widget. Tapping anywhere opens the app. */
+export function Card({
+  background,
+  radius,
+  label,
+  children,
+}: {
+  background: string;
+  radius: number;
+  label: string;
+  children: ReactNode;
+}) {
+  return (
+    <FlexWidget
+      clickAction="OPEN_APP"
+      accessibilityLabel={label}
+      style={{
+        ...FILL,
+        backgroundColor: background as ColorProp,
+        borderRadius: radius,
+        overflow: 'hidden',
+      }}
+    >
+      {children}
+    </FlexWidget>
+  );
+}
+
+export const spoken = ({ place, label, temperature }: Content) =>
+  `${place}: ${temperature.join(', ')}, ${label}`;
+
+export const Divider = ({ width, height }: { width: number; height: number }) => (
+  <Row width={width} height={height} background={GOLD} />
+);
+
+/** Shown while there is nothing else to show. */
+export function Empty({ theme, lines }: { theme: Theme; lines: string[] }) {
+  return (
+    <Card background={theme.first} radius={20} label={lines.join(' ')}>
+      <Column {...FILL} {...CENTER} gap={2}>
+        {lines.map((line) => (
+          <Text key={line} size={14} color={theme.onFirst} font={small(theme)}>
+            {line}
+          </Text>
+        ))}
+      </Column>
+    </Card>
   );
 }

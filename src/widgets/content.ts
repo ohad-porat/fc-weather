@@ -2,7 +2,7 @@ import { orderedBy, type Preferences } from '../context/preferences';
 import { condition } from '../lib/conditions';
 import { percent } from '../lib/percent';
 import type { Snapshot } from '../lib/snapshot';
-import { clockHour, monthDay } from '../lib/time';
+import { clockHour, isoHere, monthDay } from '../lib/time';
 import * as units from '../lib/units';
 
 /** A value in both units, in the order the user chose. */
@@ -56,8 +56,8 @@ export function widgetContent(snapshot: Snapshot, preferences: Preferences, now 
       ? null
       : `As of ${
           age < DAY_MS
-            ? clockHour(`${current.time.slice(0, 13)}:00`, preferences.clockFormat)
-            : monthDay(current.time)
+            ? clockHour(`${isoHere(fetchedAt).slice(0, 13)}:00`, preferences.clockFormat)
+            : monthDay(isoHere(fetchedAt))
         }`;
 
   return {

@@ -1,109 +1,29 @@
-import type { ReactNode } from 'react';
-import type { ColorProp } from 'react-native-android-widget';
-import { FlexWidget, SvgWidget } from 'react-native-android-widget';
+import { SvgWidget } from 'react-native-android-widget';
 
 import { drawScene, SCENE } from '../components/weather-art';
 import type { Theme } from '../theme';
 import type { Content, Pair } from './content';
 import {
+  Card,
   CENTER,
   Column,
   Degrees,
+  Divider,
   FILL,
   Header,
   Icon,
+  isLong,
   Row,
+  scaleFor,
   SHARE_HEIGHT,
   SHARE_WIDTH,
+  small,
+  spoken,
+  strip,
   Text,
+  type WidgetProps,
 } from './parts';
 import { svgString } from './svg-string';
-
-export type WidgetProps = { theme: Theme; content: Content; width: number; height: number };
-
-const GOLD = '#ffbb42';
-/** A tint that sets a header apart from the two halves under it. */
-const strip = (theme: Theme) => (theme.isDark ? '#1c4377' : '#dfe7f1');
-const small = (theme: Theme) => theme.fonts.semibold;
-
-// Phones give widgets different sizes, so each is designed at one size and scaled to fit.
-const scaleFor = ({ width, height }: WidgetProps, designWidth: number, designHeight: number) =>
-  Math.min(width / designWidth, height / designHeight);
-
-/** Both numbers get the size that fits the longer one, such as "-13" or "104". */
-const isLong = (values: Pair) => values.some((value) => value.split('°')[0].length > 2);
-
-/** The rounded shape of every widget. Tapping anywhere opens the app. */
-function Card({
-  background,
-  radius,
-  label,
-  children,
-}: {
-  background: string;
-  radius: number;
-  label: string;
-  children: ReactNode;
-}) {
-  return (
-    <FlexWidget
-      clickAction="OPEN_APP"
-      accessibilityLabel={label}
-      style={{
-        ...FILL,
-        backgroundColor: background as ColorProp,
-        borderRadius: radius,
-        overflow: 'hidden',
-      }}
-    >
-      {children}
-    </FlexWidget>
-  );
-}
-
-const spoken = ({ place, label, temperature }: Content) =>
-  `${place}: ${temperature.join(', ')}, ${label}`;
-
-const Divider = ({ width, height }: { width: number; height: number }) => (
-  <Row width={width} height={height} background={GOLD} />
-);
-
-/** 1×1: the place, and both temperatures next to each other. */
-export function SideBySide(props: WidgetProps) {
-  const { theme, content } = props;
-  const k = scaleFor(props, 76, 96);
-  const matchday = theme.design === 'matchday';
-  const size = (isLong(content.temperature) ? 23.5 : 34) * (matchday ? 1 : 0.76) * k;
-
-  const side = (value: string, color: string, background: string) => {
-    const [number, unit] = value.split('°');
-    return (
-      <Column {...SHARE_WIDTH} height="match_parent" background={background} {...CENTER}>
-        <Text size={size} color={color} font={theme.fonts.number}>
-          {number}
-        </Text>
-        <Text size={13 * k} color={color} font={small(theme)}>{`°${unit}`}</Text>
-      </Column>
-    );
-  };
-
-  return (
-    <Card background={theme.second} radius={20 * k} label={spoken(content)}>
-      <Header theme={theme} plain={strip(theme)} stripes={6} width="match_parent" height={28 * k}>
-        <Column {...FILL} {...CENTER} paddingHorizontal={6 * k}>
-          <Text fit align="center" size={12.5 * k} color={theme.onHeader} font={small(theme)}>
-            {content.asOf ?? content.place}
-          </Text>
-        </Column>
-      </Header>
-      <Row {...SHARE_HEIGHT} width="match_parent" alignItems="center">
-        {side(content.temperature[0], theme.onFirst, theme.first)}
-        {matchday && <Divider width={1.5 * k} height={38 * k} />}
-        {side(content.temperature[1], theme.onSecond, theme.second)}
-      </Row>
-    </Card>
-  );
-}
 
 /** 2×2: like the Today screen. */
 export function Square(props: WidgetProps) {
@@ -466,21 +386,5 @@ function HourColumns({ theme, content, k }: PartProps) {
         </Column>
       ))}
     </Row>
-  );
-}
-
-/** Shown until there is weather to show. */
-export function Empty({ theme, width }: { theme: Theme; width: number }) {
-  const lines = width < 140 ? ['Tap to', 'open'] : ['Tap to open', 'FC Weather'];
-  return (
-    <Card background={theme.first} radius={20} label="Tap to open FC Weather">
-      <Column {...FILL} {...CENTER} gap={2}>
-        {lines.map((line) => (
-          <Text key={line} size={14} color={theme.onFirst} font={small(theme)}>
-            {line}
-          </Text>
-        ))}
-      </Column>
-    </Card>
   );
 }
