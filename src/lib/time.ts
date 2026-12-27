@@ -16,6 +16,10 @@ export const clock = (iso: string, format: ClockFormat) => {
 export const clockHour = (iso: string, format: ClockFormat) =>
   clock(iso, format).replace(':00 ', ' ');
 
+/** A moment by the phone's own clock, in the format above. */
+export const isoHere = (timestamp: number) =>
+  new Date(timestamp - new Date(timestamp).getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
+
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 

@@ -12,11 +12,16 @@ import { registerWidgets } from '../widgets/update';
 
 const HERE = { latitude: 42.36, longitude: -71.06 };
 const CAIRO = { id: 2, name: 'Cairo', area: 'Egypt', latitude: 30.06, longitude: 31.25 };
+const LONDON = { id: 3, name: 'London', area: 'England', latitude: 51.51, longitude: -0.13 };
 const MINUTE = 60 * 1000;
 const SIZES = {
   SideBySide: { width: 76, height: 96 },
+  Stacked: { width: 76, height: 96 },
+  Scoreboard: { width: 164, height: 96 },
+  BigNumbers: { width: 340, height: 96 },
   Square: { width: 164, height: 204 },
   Hours: { width: 340, height: 204 },
+  Places: { width: 340, height: 204 },
 };
 type Name = keyof typeof SIZES;
 type Node = { type: string; props: Record<string, unknown>; children?: Node[] };
@@ -96,7 +101,7 @@ test('before the app was ever opened, a widget asks for that', async () => {
 });
 
 describe.each(['matchday', 'halves'])('%s', (design) => {
-  test.each(Object.keys(SIZES) as Name[])(
+  test.each((Object.keys(SIZES) as Name[]).filter((name) => name !== 'Places'))(
     '%s shows both units, in the chosen order',
     async (name) => {
       await openApp();
@@ -167,9 +172,10 @@ test('offline it keeps the last weather, and says how old it is', async () => {
 
   await age(120 * MINUTE);
   await update('Hours');
-  expect(texts()).toEqual(
-    expect.arrayContaining(['Boston', '34', expect.stringMatching(/^As of 3\sPM$/)]),
-  );
+  // By the phone's clock, whatever the time is in the place itself.
+  const hour = new Date(Date.now() - 180 * MINUTE).getHours();
+  const asOf = `As of ${hour % 12 || 12} ${hour < 12 ? 'AM' : 'PM'}`;
+  expect(texts()).toEqual(expect.arrayContaining(['Boston', '34', asOf]));
 
   await age(24 * 60 * MINUTE);
   await update('SideBySide');
@@ -210,4 +216,90 @@ test('after a widget refreshed the old place, the app still looks up where you a
     .mockResolvedValue([{ city: 'Chicago' }] as Location.LocationGeocodedAddress[]);
   await act(() => renderRouter('./src/app', { initialUrl: '/' }));
   expect(await screen.findByText('Chicago')).toBeOnTheScreen();
+});
+
+test('several widgets refreshing the same place share one download', async () => {
+  await openApp();
+  await age(20 * MINUTE);
+  fetchMock.mockClear();
+  await Promise.all([update('Square'), update('Stacked'), update('Hours')]);
+  expect(fetchMock).toHaveBeenCalledTimes(1);
+});
+
+describe('My places', () => {
+  /** Answers with a different temperature for each city. */
+  const weatherByCity = (offline?: typeof CAIRO) =>
+    fetchMock.mockImplementation(async (url: string) => {
+      if (offline && url.includes(`latitude=${offline.latitude}`)) throw new Error('offline');
+      return reply({ temperature_2m: url.includes(`latitude=${CAIRO.latitude}`) ? 27 : 9 });
+    });
+  const cities = (count: number) =>
+    Array.from({ length: count }, (_, i) => ({ ...LONDON, id: 10 + i, name: `City ${i + 1}` }));
+
+  test('without favorites, it says how to add one', async () => {
+    await update('Places');
+    expect(texts()).toEqual(['Star a city in FC Weather', 'to see it here']);
+  });
+
+  test.each(['matchday', 'halves'])('%s lists the favorites in both units', async (design) => {
+    weatherByCity();
+    await save('places', { favorites: [CAIRO, LONDON], selected: null });
+    await save('preferences', { design });
+    await update('Places');
+    const rows = ['Cairo', '81°', '27°', 'London', '48°', '9°'];
+    expect(texts().filter(Boolean)).toEqual(['My places', '°F', '°C', ...rows]);
+
+    await save('preferences', { design, unitOrder: 'metric' });
+    await update('Places');
+    expect(texts().slice(0, 6)).toEqual(['My places', '°C', '°F', 'Cairo', '27°', '81°']);
+  });
+
+  test('downloads only what is old, and one failing city does not hold up the rest', async () => {
+    weatherByCity(LONDON);
+    await save('places', { favorites: [CAIRO, LONDON], selected: null });
+    await update('Places');
+    expect(texts().filter(Boolean).slice(3)).toEqual(['Cairo', '81°', '27°', 'London', '–', '–']);
+
+    fetchMock.mockClear();
+    weatherByCity();
+    await update('Places');
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(texts().filter(Boolean).slice(6)).toEqual(['London', '48°', '9°']);
+  });
+
+  test('a taller widget fits more cities, and hidden ones are not downloaded', async () => {
+    weatherByCity();
+    await save('places', { favorites: cities(9), selected: null });
+    await update('Places');
+    expect(texts()).toContain('City 4');
+    expect(texts()).not.toContain('City 5');
+    expect(fetchMock).toHaveBeenCalledTimes(4);
+
+    await update('Places', { height: 312 });
+    expect(texts()).toContain('City 6');
+    expect(texts()).not.toContain('City 7');
+  });
+
+  test('starring a city in the app adds it to the widget', async () => {
+    native.getWidgetInfo.mockImplementation(async (widgetName: Name) =>
+      widgetName === 'Places' ? [{ widgetName, widgetId: 7, ...SIZES.Places }] : [],
+    );
+    await openApp();
+    await waitFor(() => expect(texts()).toContain('to see it here'));
+
+    fetchMock.mockImplementation(async (url: string) =>
+      url.includes('geocoding')
+        ? {
+            ok: true,
+            json: async () => ({
+              results: [{ ...CAIRO, feature_code: 'PPLC', admin1: 'Cairo', country: CAIRO.area }],
+            }),
+          }
+        : reply({ temperature_2m: 27 }),
+    );
+    await fireEvent.press(await screen.findByText('Boston'));
+    await fireEvent.changeText(await screen.findByLabelText('Search for a city'), 'Cairo');
+    await fireEvent.press(await screen.findByLabelText('Add Cairo to favorites'));
+    await waitFor(() => expect(texts()).toEqual(expect.arrayContaining(['Cairo', '81°', '27°'])));
+  });
 });
