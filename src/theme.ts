@@ -137,11 +137,13 @@ const THEMES: Record<Design, Record<'light' | 'dark', Theme>> = {
   },
 };
 
+export const themeFor = (design: Design, isDark: boolean): Theme =>
+  THEMES[design][isDark ? 'dark' : 'light'];
+
 export function useTheme(): Theme {
   const { design, appearance } = usePreferences();
   const system = useColorScheme();
-  const scheme = appearance === 'system' ? system : appearance;
-  return THEMES[design][scheme === 'dark' ? 'dark' : 'light'];
+  return themeFor(design, (appearance === 'system' ? system : appearance) === 'dark');
 }
 
 /** Makes a hook for styles that depend on the theme, building them once per theme. */
