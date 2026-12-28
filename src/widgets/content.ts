@@ -2,7 +2,7 @@ import { orderedBy, type Preferences } from '../context/preferences';
 import { condition } from '../lib/conditions';
 import { percent } from '../lib/percent';
 import type { Snapshot } from '../lib/snapshot';
-import { clockHour, isoHere, monthDay } from '../lib/time';
+import { clock, clockHour, isoHere, monthDay } from '../lib/time';
 import * as units from '../lib/units';
 
 /** A value in both units, in the order the user chose. */
@@ -60,9 +60,18 @@ export function widgetContent(snapshot: Snapshot, preferences: Preferences, now 
             : monthDay(isoHere(fetchedAt))
         }`;
 
+  const here = isoHere(fetchedAt);
+  const updated =
+    here.slice(0, 10) === isoHere(now).slice(0, 10)
+      ? clock(here, preferences.clockFormat)
+      : monthDay(here);
+
   return {
+    /** When the weather was downloaded, by the phone's clock. */
+    updated,
     place: name ?? 'Current location',
-    label: asOf ?? condition(current.code).label,
+    label: condition(current.code).label,
+    /** Only for old weather, to mark one city among others. */
     asOf,
     code: current.code,
     isDay: current.isDay,

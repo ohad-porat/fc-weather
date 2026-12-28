@@ -5,6 +5,7 @@ import { AppRegistry, NativeModules } from 'react-native';
 
 import app from '../../app.json';
 import { save } from '../lib/storage';
+import { clock, isoHere } from '../lib/time';
 import { sampleResponse } from '../sample-response';
 import { registerWidgets } from '../widgets/update';
 
@@ -170,16 +171,41 @@ test('offline it keeps the last weather, and says how old it is', async () => {
   await update('Hours');
   expect(texts()).toEqual(expect.arrayContaining(['34', 'Overcast']));
 
-  await age(120 * MINUTE);
-  await update('Hours');
-  // By the phone's clock, whatever the time is in the place itself.
-  const hour = new Date(Date.now() - 180 * MINUTE).getHours();
-  const asOf = `As of ${hour % 12 || 12} ${hour < 12 ? 'AM' : 'PM'}`;
-  expect(texts()).toEqual(expect.arrayContaining(['Boston', '34', asOf]));
-
   await age(24 * 60 * MINUTE);
   await update('SideBySide');
-  expect(texts()[0]).toMatch(/^As of \w{3} \d+$/);
+  expect(texts()).toEqual(expect.arrayContaining(['Boston', expect.stringMatching(/^\w{3} \d+$/)]));
+});
+
+describe.each(Object.keys(SIZES) as Name[])('%s', (name) => {
+  test('says when it was updated, and refreshes on a tap', async () => {
+    await save('places', { favorites: [CAIRO], selected: CAIRO });
+    await update(name);
+    const { fetchedAt } = JSON.parse((await AsyncStorage.getItem('snapshot:v3:2'))!);
+    // By the phone's clock, whatever the time is in the place itself.
+    expect(texts()).toContain(clock(isoHere(fetchedAt), '12h'));
+
+    // Everything opens the app, except the time.
+    const clicks = nodes(native.drawWidgetById.mock.lastCall![0].light).flatMap(
+      ({ props }) => props.clickAction ?? [],
+    );
+    expect(clicks).toEqual(['OPEN_APP', 'REFRESH']);
+
+    // Also when the weather is still new.
+    fetchMock.mockClear().mockResolvedValue(reply({ temperature_2m: 20 }));
+    native.drawWidgetById.mockClear();
+    await update(name, { widgetAction: 'WIDGET_CLICK', clickAction: 'REFRESH' });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const [first] = native.drawWidgetById.mock.calls[0];
+    expect(nodes(first.light).map(({ props }) => props.text)).toContain('Updating…');
+    expect(texts().join(' ')).toMatch(/68.*20/);
+    expect(texts()).not.toContain('Updating…');
+
+    // Without a connection it goes back to the last weather.
+    fetchMock.mockRejectedValue(new Error('offline'));
+    await update(name, { widgetAction: 'WIDGET_CLICK', clickAction: 'REFRESH' });
+    expect(texts().join(' ')).toMatch(/68.*20/);
+    expect(texts()).not.toContain('Updating…');
+  });
 });
 
 test('light and dark follow the phone unless one was chosen', async () => {
@@ -233,6 +259,8 @@ describe('My places', () => {
       if (offline && url.includes(`latitude=${offline.latitude}`)) throw new Error('offline');
       return reply({ temperature_2m: url.includes(`latitude=${CAIRO.latitude}`) ? 27 : 9 });
     });
+  /** Everything but the time it was updated. */
+  const table = () => texts().filter((text) => text && !/^\d+:\d\d [AP]M$/.test(text));
   const cities = (count: number) =>
     Array.from({ length: count }, (_, i) => ({ ...LONDON, id: 10 + i, name: `City ${i + 1}` }));
 
@@ -247,24 +275,24 @@ describe('My places', () => {
     await save('preferences', { design });
     await update('Places');
     const rows = ['Cairo', '81°', '27°', 'London', '48°', '9°'];
-    expect(texts().filter(Boolean)).toEqual(['My places', '°F', '°C', ...rows]);
+    expect(table()).toEqual(['My places', '°F', '°C', ...rows]);
 
     await save('preferences', { design, unitOrder: 'metric' });
     await update('Places');
-    expect(texts().slice(0, 6)).toEqual(['My places', '°C', '°F', 'Cairo', '27°', '81°']);
+    expect(table().slice(0, 6)).toEqual(['My places', '°C', '°F', 'Cairo', '27°', '81°']);
   });
 
   test('downloads only what is old, and one failing city does not hold up the rest', async () => {
     weatherByCity(LONDON);
     await save('places', { favorites: [CAIRO, LONDON], selected: null });
     await update('Places');
-    expect(texts().filter(Boolean).slice(3)).toEqual(['Cairo', '81°', '27°', 'London', '–', '–']);
+    expect(table().slice(3)).toEqual(['Cairo', '81°', '27°', 'London', '–', '–']);
 
     fetchMock.mockClear();
     weatherByCity();
     await update('Places');
     expect(fetchMock).toHaveBeenCalledTimes(1);
-    expect(texts().filter(Boolean).slice(6)).toEqual(['London', '48°', '9°']);
+    expect(table().slice(6)).toEqual(['London', '48°', '9°']);
   });
 
   test('a taller widget fits more cities, and hidden ones are not downloaded', async () => {

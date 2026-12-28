@@ -21,7 +21,7 @@ import { type Theme, themeFor } from '../theme';
 import { BigNumbers, Scoreboard, SideBySide, Stacked } from './compact';
 import { widgetContent } from './content';
 import { Hours, Square } from './designs';
-import { Empty, type WidgetProps } from './parts';
+import { Empty, REFRESH, type WidgetProps } from './parts';
 import { PlacesTable, placesThatFit } from './places';
 
 // The names are also in app.json. Android ties placed widgets to them, so a renamed
@@ -40,19 +40,33 @@ const PLACES = 'Places';
 type Info = Pick<WidgetInfo, 'widgetName' | 'width' | 'height'>;
 type Shown = { city: City | null; snapshot: Snapshot | null };
 
-export function draw(info: Info, preferences: Preferences, shown: Shown[], theme: Theme) {
+export function draw(
+  info: Info,
+  preferences: Preferences,
+  shown: Shown[],
+  theme: Theme,
+  isUpdating = false,
+) {
   const { widgetName, width, height } = info;
+  const contentOf = (snapshot: Snapshot) => {
+    const content = widgetContent(snapshot, preferences);
+    return isUpdating ? { ...content, updated: 'Updating…' } : content;
+  };
 
   if (widgetName === PLACES) {
     if (!shown.length)
       return <Empty theme={theme} lines={['Star a city in FC Weather', 'to see it here']} />;
+    const newest = shown
+      .flatMap(({ snapshot }) => snapshot ?? [])
+      .sort((a, b) => b.fetchedAt - a.fetchedAt)[0];
     return (
       <PlacesTable
         theme={theme}
+        updated={newest ? contentOf(newest).updated : isUpdating ? 'Updating…' : 'Refresh'}
         units={orderedBy(preferences.unitOrder)({ imperial: '°F', metric: '°C' })}
         rows={shown.map(({ city, snapshot }) => ({
           name: city!.name,
-          content: snapshot && widgetContent(snapshot, preferences),
+          content: snapshot && contentOf(snapshot),
         }))}
         width={width}
         height={height}
@@ -63,20 +77,21 @@ export function draw(info: Info, preferences: Preferences, shown: Shown[], theme
   const [{ snapshot }] = shown;
   const Widget = ONE_PLACE[widgetName];
   return snapshot ? (
-    <Widget
-      theme={theme}
-      content={widgetContent(snapshot, preferences)}
-      width={width}
-      height={height}
-    />
+    <Widget theme={theme} content={contentOf(snapshot)} width={width} height={height} />
   ) : (
     <Empty theme={theme} lines={width < 140 ? ['Tap to', 'open'] : ['Tap to open', 'FC Weather']} />
   );
 }
 
-function renderWidget(info: Info, preferences: Preferences, shown: Shown[]): WidgetRepresentation {
+function renderWidget(
+  info: Info,
+  preferences: Preferences,
+  shown: Shown[],
+  isUpdating = false,
+): WidgetRepresentation {
   const { design, appearance } = preferences;
-  const inTheme = (isDark: boolean) => draw(info, preferences, shown, themeFor(design, isDark));
+  const inTheme = (isDark: boolean) =>
+    draw(info, preferences, shown, themeFor(design, isDark), isUpdating);
   if (appearance !== 'system') return inTheme(appearance === 'dark');
   // Android picks one of the two, and switches by itself when the phone does.
   return { light: inTheme(false), dark: inTheme(true) };
@@ -88,14 +103,14 @@ const loadShown = (cities: (City | null)[]) =>
 /** Several widgets often want the same place at the same moment. One download will do. */
 const downloads = new Map<string, Promise<Snapshot>>();
 
-/** Downloads what is missing or old. Tells whether anything new came in. */
-async function refresh(shown: Shown[]) {
+/** Downloads what is missing or old, or everything. Tells whether anything new came in. */
+async function refresh(shown: Shown[], everything = false) {
   const results = await Promise.all(
     shown.map(async ({ city, snapshot }) => {
       // Android only tells the phone's position to an app in use, unless it may always see
       // it. The last known one will do, and is updated whenever the app is opened.
       const coordinates = city ?? snapshot?.coordinates;
-      if (!coordinates || (snapshot && !isStale(snapshot.fetchedAt))) return false;
+      if (!coordinates || (snapshot && !everything && !isStale(snapshot.fetchedAt))) return false;
 
       const key = placeKey(city);
       const download = downloads.get(key) ?? fetchSnapshot(city, coordinates, snapshot);
@@ -116,20 +131,27 @@ async function refresh(shown: Shown[]) {
 
 /** Android runs this for each widget, about every half hour, also when the app is closed. */
 export function registerWidgets() {
-  registerWidgetTaskHandler(async ({ widgetInfo, widgetAction, renderWidget: render }) => {
-    if (widgetAction === 'WIDGET_DELETED') return;
+  registerWidgetTaskHandler(
+    async ({ widgetInfo, widgetAction, clickAction, renderWidget: render }) => {
+      if (widgetAction === 'WIDGET_DELETED') return;
 
-    const { favorites, selected } = await loadPlaces();
-    const cities =
-      widgetInfo.widgetName === PLACES ? favorites.slice(0, placesThatFit(widgetInfo)) : [selected];
-    const update = async () => {
-      const shown = await loadShown(cities);
-      render(renderWidget(widgetInfo, await loadPreferences(), shown));
-      return shown;
-    };
-    // First what is saved, as the download can take a while.
-    if (await refresh(await update())) await update();
-  });
+      const { favorites, selected } = await loadPlaces();
+      const cities =
+        widgetInfo.widgetName === PLACES
+          ? favorites.slice(0, placesThatFit(widgetInfo))
+          : [selected];
+      const update = async (isUpdating = false) => {
+        const shown = await loadShown(cities);
+        render(renderWidget(widgetInfo, await loadPreferences(), shown, isUpdating));
+        return shown;
+      };
+      // First what is saved, as the download can take a while. Someone who asked for it sees
+      // that it is on its way, which also has to go away again when it fails.
+      const isAsked = clickAction === REFRESH;
+      const isNew = await refresh(await update(isAsked), isAsked);
+      if (isNew || isAsked) await update();
+    },
+  );
 }
 
 const request = (widgetName: string, render: (info: WidgetInfo) => Promise<WidgetRepresentation>) =>

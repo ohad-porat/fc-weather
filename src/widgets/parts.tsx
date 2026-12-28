@@ -230,6 +230,47 @@ export function Card({
   );
 }
 
+const REFRESH_ICON = (color: string) =>
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M22 4v6h-6"/><path d="M20 15a8.5 8.5 0 1 1-2-9l4 4"/></svg>`;
+
+/** What a tap on `Refreshes` sends to the background task. */
+export const REFRESH = 'REFRESH';
+
+/** Tapping anything in here downloads the weather again, instead of opening the app. */
+export function Refreshes({ updated, children, ...style }: BoxProps & { updated: string }) {
+  return (
+    <FlexWidget
+      clickAction={REFRESH}
+      accessibilityLabel={`Updated ${updated}. Refresh`}
+      style={style as FlexWidgetStyle}
+    >
+      {children}
+    </FlexWidget>
+  );
+}
+
+/** When the weather was updated, with a refresh arrow. */
+export function Updated({
+  updated,
+  size,
+  color,
+  theme,
+}: {
+  updated: string;
+  size: number;
+  color: string;
+  theme: Theme;
+}) {
+  return (
+    <Row alignItems="center" gap={size * 0.3}>
+      <SvgWidget svg={REFRESH_ICON(color)} style={{ width: size * 0.9, height: size * 0.9 }} />
+      <Text size={size} color={color} font={small(theme)}>
+        {updated}
+      </Text>
+    </Row>
+  );
+}
+
 export const spoken = ({ place, label, temperature }: Content) =>
   `${place}: ${temperature.join(', ')}, ${label}`;
 
